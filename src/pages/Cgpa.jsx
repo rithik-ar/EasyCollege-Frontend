@@ -285,9 +285,14 @@ function Cgpa() {
                     )}
                 </div>
 
-                {cgpaData.regulation_confirmed === false && (
-                    <RegulationPrompt suggested={cgpaData.regulation} suggestedLabel="Detected" onSaved={() => fetchCgpa(false)} />
-                )}
+                <div className="cgpa-grading-control">
+                    <RegulationPrompt
+                        suggested={cgpaData.regulation}
+                        suggestedLabel={cgpaData.regulation_confirmed === false ? 'Detected' : 'Current'}
+                        onSaved={() => fetchCgpa(false)}
+                    />
+                    <p className="cgpa-grading-help">Switch to relative if it says O grade not found.</p>
+                </div>
                 {gradeNotice && <p className="grade-notice" role="status">{gradeNotice}</p>}
 
                 <GradeEstimator
