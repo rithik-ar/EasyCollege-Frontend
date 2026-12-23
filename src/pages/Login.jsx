@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { User, Lock, Eye, EyeOff, GraduationCap, Users } from 'lucide-react';
 import { motion } from 'framer-motion';
-import FeaturePoster from '../components/FeaturePoster';
-import usePosterHold from '../hooks/usePosterHold';
 
 function Login() {
     const [rollNumber, setRollNumber] = useState('');
@@ -12,15 +10,8 @@ function Login() {
     const [loginType, setLoginType] = useState('S'); // 'S' for Student, 'P' for Parent
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [signedIn, setSignedIn] = useState(false); // waits for the poster's hold before the dashboard
     const navigate = useNavigate();
     const location = useLocation();
-    // A failed sign-in drops the poster at once so the error shows without waiting
-    const poster = usePosterHold(isLoading, Boolean(error));
-
-    useEffect(() => {
-        if (signedIn && !poster.show) navigate('/dashboard');
-    }, [signedIn, poster.show, navigate]);
 
     useEffect(() => {
         if (location.state?.error) {
@@ -54,7 +45,7 @@ function Login() {
             if (response.ok && data.success) {
                 localStorage.setItem('user', JSON.stringify(data.user));
                 localStorage.setItem('auth_token', data.auth_token);
-                setSignedIn(true);
+                navigate('/dashboard');
             } else {
                 setError(data.error || 'Login failed!');
             }
@@ -66,8 +57,16 @@ function Login() {
         }
     };
 
-    if (poster.show || signedIn) {
-        return <FeaturePoster label="Signing you in to eCampus" ready={poster.ready} onContinue={poster.skip} />;
+    if (isLoading) {
+        return (
+            <div className="dashboard-container">
+                <div className="dashboard-options" style={{ width: '100%', maxWidth: '1200px' }}>
+                    {[...Array(5)].map((_, i) => (
+                        <div key={i} className="skeleton skeleton-card" style={{ height: '220px', borderRadius: '20px' }}></div>
+                    ))}
+                </div>
+            </div>
+        );
     }
 
     return (
