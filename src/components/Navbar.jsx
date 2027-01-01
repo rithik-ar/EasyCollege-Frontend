@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
-import { LogOut, Info, Mail, LayoutDashboard, User, Zap, Menu, X, MessageSquarePlus, Send, Loader2 } from 'lucide-react';
+import { LogOut, Info, Mail, Sparkles, LayoutDashboard, User, Zap, Menu, X, MessageSquarePlus, Send, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { loadSettings } from '../utils/settings';
+import { useCanSwitch } from '../look/look';
+import { enterNewLook } from '../look/enter';
 
 
 function Navbar() {
@@ -14,6 +17,7 @@ function Navbar() {
     const [isSyncingFastMode, setIsSyncingFastMode] = useState(false);
     const [showTooltip, setShowTooltip] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const canSwitch = useCanSwitch();
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
     const [feedbackType, setFeedbackType] = useState('General Feedback');
     const [feedbackMessage, setFeedbackMessage] = useState('');
@@ -54,13 +58,8 @@ function Navbar() {
         setIsSyncingFastMode(true);
         (async () => {
             try {
-                const response = await fetch(`${SERVER_URL}/api/settings`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ auth_token: localStorage.getItem('auth_token') })
-                });
-                const data = await response.json();
-                if (!cancelled && response.ok && typeof data.caching_opt_in === 'boolean') {
+                const { ok, data } = await loadSettings();
+                if (!cancelled && ok && typeof data.caching_opt_in === 'boolean') {
                     setIsFastMode(data.caching_opt_in);
                     localStorage.setItem('fastMode', data.caching_opt_in);
                 }
@@ -72,7 +71,7 @@ function Navbar() {
             }
         })();
         return () => { cancelled = true; };
-    }, [isLoggedIn, SERVER_URL]);
+    }, [isLoggedIn]);
 
     const toggleFastMode = async () => {
         // A tap before the server's value arrives could send the opposite of what the user meant
@@ -224,6 +223,12 @@ function Navbar() {
                                 <Info size={18} />
                                 <span className="hide-mobile">About</span>
                             </NavLink>
+                            {canSwitch && (
+                                <button onClick={event => enterNewLook(event.currentTarget)} title="Try the new look" aria-label="Try the new look">
+                                    <Sparkles size={18} />
+                                    <span className="hide-mobile lk-nav-label">New look</span>
+                                </button>
+                            )}
                             <button onClick={handleLogout}>
                                 <LogOut size={18} />
                                 <span className="hide-mobile">Logout</span>
@@ -347,6 +352,14 @@ function Navbar() {
                                         <NavLink to="/about" onClick={() => setIsMobileMenuOpen(false)} style={{ color: '#fff', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '1.1rem' }}>
                                             <Info size={20} /> About
                                         </NavLink>
+                                        {canSwitch && (
+                                            <button
+                                                onClick={event => { setIsMobileMenuOpen(false); enterNewLook(event.currentTarget); }}
+                                                style={{ color: '#fff', display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '1.1rem', background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}
+                                            >
+                                                <Sparkles size={20} /> Try the new look
+                                            </button>
+                                        )}
                                         <button
                                             onClick={() => { setIsMobileMenuOpen(false); setIsFeedbackModalOpen(true); }}
                                             style={{ color: '#fff', display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '1.1rem', background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}

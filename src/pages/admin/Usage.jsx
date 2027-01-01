@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import useAdminFetch from './useAdminFetch';
 import { BarList, CountUp, Panel, PanelState, RefreshButton, Skeleton } from './AdminParts';
 import { formatDayTime, percent } from './format';
+import NewLook from './NewLook';
 
 const BATCH_YEARS_SHOWN = 5;
 
@@ -66,6 +67,8 @@ function Usage({ token, onExpired }) {
                             <dd><CountUp value={s.fast_mode_users} /><small> {percent(s.fast_mode_users, s.total_users)}%</small></dd>
                         </div>
                     </dl>
+
+                    <NewLook token={token} onExpired={onExpired} />
 
                     <div className="adm-split">
                         <Panel title="By batch" meta="year joined · users · active 30d">

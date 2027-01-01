@@ -1,0 +1,36 @@
+/* The strip that leads from the current home page to the new look (TryLook.jsx) */
+.try-look { display: grid; grid-template-rows: 0fr; width: 100%; max-width: 560px; margin-top: calc(-1 * var(--try-gap, 0px)); opacity: 0; transition: grid-template-rows .4s cubic-bezier(.32, .72, 0, 1), opacity .3s ease .1s; }
+.try-look.is-here { grid-template-rows: 1fr; opacity: 1; margin-top: 0; }
+.try-look > div { min-height: 0; overflow: hidden; border-radius: 16px; }
+.try-strip { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 62px; padding: 0 12px 0 1rem; overflow: hidden; border: 1px solid rgba(96, 165, 250, .28); border-radius: 16px; background: linear-gradient(100deg, #0a1326 30%, #1b3d6e); color: var(--text-primary); font-family: inherit; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .16s ease-out, border-color .2s ease; }
+.try-strip:active { transform: scale(.98); }
+.try-strip:focus-visible { outline: 2px solid var(--secondary); outline-offset: -3px; }
+.try-words { flex: none; }
+.try-words b { display: block; font-size: .95rem; line-height: 1.3; font-weight: 600; white-space: nowrap; }
+.try-words small { display: block; font-size: .78rem; line-height: 1.35; color: #b3c3dd; white-space: nowrap; }
+/* by the button where all of them fit. On a phone the first ones show and the street runs on behind it */
+.try-street { flex: 1; align-self: stretch; display: flex; align-items: flex-end; gap: 3px; min-width: 0; overflow: hidden; }
+.try-street svg:first-child { margin-left: auto; }
+@media (max-width: 500px) { .try-street { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), #0000); mask-image: linear-gradient(90deg, #000 calc(100% - 26px), #0000); } }
+.try-street svg { flex: none; width: 16px; height: 50px; overflow: visible; fill: #22355a; transform: translateY(var(--down)); transition: transform .7s cubic-bezier(.23, 1, .32, 1) calc(var(--i) * 30ms); }
+.try-street .is-roof { fill: #4a6190; }
+.try-street .is-dark { fill: #0c1526; }
+.try-street .is-lit { fill: #a9cbff; }
+.try-street .is-last .is-lit { fill: #f0d27c; }
+.try-street .is-risk .is-lit { fill: #f3b0b0; }
+/* someone comes home, someone goes out */
+.try-street svg:nth-child(3n + 1) rect:nth-child(6), .try-street svg:nth-child(3n + 2) rect:nth-child(9) { animation: try-light 7s steps(1) calc(var(--i) * -1.3s) infinite; }
+@keyframes try-light { 0%, 55% { fill: #a9cbff; } 56%, 100% { fill: #0c1526; } }
+.try-go { flex: none; display: grid; place-items: center; height: 36px; padding: 0 14px; border-radius: 11px; background: var(--primary); color: #03102b; font-size: .9rem; font-weight: 600; }
+/* pressed: the words leave and the street stays, until it opens into the campus (enter.js). While the new look is still
+   downloading its lights go on and off */
+.try-words, .try-go { transition: opacity .14s ease; }
+.try-strip[data-opens] :is(.try-words, .try-go) { opacity: 0; }
+.try-strip[data-opens] .is-lit { animation: try-wait 1.2s ease-in-out calc(.5s + var(--i) * .11s) infinite; }
+@keyframes try-wait { 50% { opacity: .25; } }
+/* the page around it, while it moves: a blur would be worked out again on every frame, and over black it shows nothing */
+.lk-aside { will-change: translate, opacity; }
+.lk-aside, .lk-aside * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+@media (hover: hover) and (pointer: fine) { .try-strip:hover { border-color: rgba(96, 165, 250, .6); } }
+@media (max-width: 359px) { .try-words small { display: none; } }
+@media (prefers-reduced-motion: reduce) { .try-look, .try-strip, .try-street svg { transition: none; } .try-street rect { animation: none !important; } }

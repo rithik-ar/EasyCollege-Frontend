@@ -1,0 +1,348 @@
+/* Phone layouts. Lists scroll up over the campus, which stays where it is. */
+.is-phone { --cp-side: max(24px, env(safe-area-inset-left), env(safe-area-inset-right)); --cp-tabs: calc(52px + max(8px, env(safe-area-inset-bottom))); }
+.is-phone .cp-head { left: var(--cp-side); right: var(--cp-side); top: max(22px, env(safe-area-inset-top)); }
+.is-phone .cp-head small { min-height: 21px; padding-right: 160px; font-size: 16px; line-height: 1.3; }
+.is-phone .cp-head h1 { margin-top: 10px; font-size: clamp(23px, 7cqw, 28px); }
+.is-phone .cp-head h1.is-long { font-size: clamp(18px, 5.6cqw, 22px); line-height: 1.18; }
+.is-phone .cp-head.is-one { top: calc(max(22px, env(safe-area-inset-top)) - 12px); }
+.is-phone .cp-back { height: 44px; margin-left: -6px; font-size: 17px; }
+.is-phone .cp-head.is-one h1 { margin-top: 2px; }
+/* always room for two lines, or the campus below would grow and shrink with the length of a course's name */
+.is-phone .cp-head.is-one { min-height: calc(46px + 2.36 * clamp(18px, 5.6cqw, 22px)); }
+.is-phone .cp-top { position: absolute; z-index: 5; right: var(--cp-side); top: max(12px, calc(env(safe-area-inset-top) - 10px)); }
+.is-phone .cp-pill i { display: none; }
+
+.is-phone .cp-tabs { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: max(8px, env(safe-area-inset-bottom)); display: flex; transition: opacity .24s ease .14s, transform .42s var(--cp-drawer) .1s; }
+/* the room has to be down here first */
+.is-phone .cp-tabs.is-room { transition: opacity .2s ease .32s, transform .3s var(--cp-drawer) .3s; }
+.is-phone .cp-tabs.is-home { opacity: 0; pointer-events: none; transform: translateY(14px); transition: opacity .1s ease, transform 0s .12s; }
+.is-phone .cp-tabs a { flex: 1; display: grid; place-content: center; justify-items: center; gap: 3px; height: 52px; font-size: 12px; line-height: 1.1; font-weight: 500; color: var(--cp-dim); transition: color .25s ease, transform .16s ease-out; }
+.is-phone .cp-tabs a[aria-current] { color: var(--cp-ink); }
+.is-phone .cp-tabs a:active { transform: scale(.95); }
+.is-phone .cp-tabs svg { width: 22px; height: 22px; stroke-width: 1.8; }
+
+/* a page that scrolls: the campus shows through the stage, the body is a black sheet over it */
+.is-phone .cp-scroll { position: absolute; left: 0; right: 0; top: calc(var(--cp-head) + 4px); bottom: var(--cp-tabs); display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(#0000, #000 14px, #000 calc(100% - 18px), #0000); mask-image: linear-gradient(#0000, #000 14px, #000 calc(100% - 18px), #0000); }
+.is-phone .cp-scroll::-webkit-scrollbar { display: none; }
+.is-phone .cp-scroll > .cp-stage { flex: 1 0 auto; min-height: 29cqh; max-height: 46cqh; }
+.is-phone .cp-scroll > .cp-stage.is-figures { min-height: 44cqh; max-height: 50cqh; }
+/* while a list loads the campus already has the height a full list leaves it, so it doesn't jump when the list lands */
+.is-phone .cp-scroll:has(> .cp-body > .cp-waiting) > .cp-stage { flex: none; }
+.is-phone .cp-scroll > .cp-stage.is-hills { flex: none; height: 35cqh; }
+.is-phone .cp-body { position: relative; flex: none; padding: 0 var(--cp-side) 24px; background: #000; }
+.is-phone .cp-body::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 20px; background: linear-gradient(#0000, #000); pointer-events: none; }
+.is-phone :is(.is-figures, .is-hills) + .cp-body::before { height: 6px; }
+.is-phone .cp-sticky { position: sticky; top: 0; z-index: 2; margin: 0 calc(-1 * var(--cp-side)); padding: 4px var(--cp-side) 0; background: #000; }
+.is-phone .cp-sticky.cp-line { min-height: 40px; }
+.is-phone .cp-sticky p { font-size: 15px; color: var(--cp-soft); }
+.is-phone .cp-sticky .cp-link { min-height: 42px; }
+.is-phone .cp-sticky.cp-line .cp-link { min-height: 36px; }
+
+/* sign in */
+.is-phone .cp-login { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.is-phone .cp-login .cp-stage { flex: 1; min-height: 40px; }
+.is-phone .cp-login form { flex: none; padding: 0 var(--cp-side) max(26px, env(safe-area-inset-bottom)); }
+.cp-login .cp-segmented { margin-bottom: 12px; border-radius: 13px; }
+.cp-login .cp-segmented button { height: 42px; font-size: 16px; border-radius: 11px; }
+.cp-field { position: relative; display: block; margin-bottom: 10px; padding: 8px 15px 9px; border-radius: 13px; background: #0d131f; box-shadow: inset 0 0 0 1px var(--cp-line); }
+.cp-field span { display: block; font-size: 14px; line-height: 1.3; color: var(--cp-soft); }
+.cp-app .cp-field input { display: block; width: 100%; height: 26px; font-size: 18px; font-weight: 500; }
+.cp-app .cp-field input:focus-visible { outline: none; }
+.cp-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--cp-link); }
+.cp-field:has(button) input { padding-right: 44px; }
+.cp-field button { position: absolute; right: 4px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 48px; height: 48px; color: var(--cp-soft); }
+.cp-field button svg { width: 21px; height: 21px; }
+.cp-login .is-big { width: 100%; }
+.cp-error { padding: 2px 0 12px; font-size: 15px; line-height: 1.35; color: var(--cp-risk); }
+
+/* home */
+/* one screen. What doesn't fit is left out or made smaller, see FITS in HomePage.jsx */
+.is-phone .cp-home { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; scrollbar-width: none; }
+.is-phone .cp-home > .cp-stage { flex: 1 0 auto; min-height: calc(var(--cp-head) + max(100px, 23.5cqh)); }
+.is-phone .cp-home.is-tight > .cp-stage { min-height: calc(var(--cp-head) + 118px); }
+.is-phone .cp-home.is-long { overflow-y: auto; }
+.is-phone .is-long > .cp-home-body { background: #000; } /* or it would scroll over the names under the buildings */
+.is-phone .cp-home-body { flex: none; padding: 0 var(--cp-side) max(24px, env(safe-area-inset-bottom)); }
+.cp-today h2, .cp-home-body > h2 { margin-bottom: 8px; font-size: 16px; line-height: 1.3; font-weight: 500; color: var(--cp-soft); }
+.cp-today li > button { display: grid; grid-template-columns: 52px minmax(0, 1fr) max-content; gap: 0 8px; align-items: baseline; width: 100%; height: 42px; line-height: 41px; border-top: 1px solid var(--cp-line); transition: opacity .16s ease; }
+.cp-today li > button:active { opacity: .6; }
+.cp-today .cp-at { font-size: 16px; color: var(--cp-soft); font-variant-numeric: tabular-nums; }
+.cp-today .is-next .cp-at { color: #fff; }
+.cp-today .is-next .cp-at.is-now { font-weight: 600; color: var(--cp-link); }
+.cp-today b { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-today b.is-more { font-weight: 500; color: var(--cp-text); }
+.cp-today em { font-size: 15px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.is-phone .cp-today { margin-bottom: 20px; }
+.cp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cp-tiles button { display: flex; align-items: center; gap: 11px; height: 70px; padding: 0 13px; border-radius: 16px; background: #141e33; box-shadow: inset 0 0 0 1px var(--cp-edge); transition: transform .16s ease-out, background-color .2s ease; }
+.cp-tiles button:active, .cp-wide-link:active { transform: scale(.97); }
+.cp-tiles svg, .cp-wide-link > svg:first-child { width: 23px; height: 23px; stroke: #7397d6; fill: rgba(115, 151, 214, .1); stroke-width: 1.8; }
+.cp-tiles b { display: block; font-size: 17px; line-height: 1.25; font-weight: 600; white-space: nowrap; }
+.cp-tiles small { display: block; font-size: 14px; line-height: 1.3; color: var(--cp-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.cp-wide-link { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 54px; margin-top: 8px; padding: 0 13px; border-radius: 16px; background: #141e33; box-shadow: inset 0 0 0 1px var(--cp-edge); transition: transform .16s ease-out, background-color .2s ease; }
+.cp-wide-link b { flex: 1; font-size: 16px; font-weight: 500; }
+.cp-wide-link > svg:last-child { width: 18px; height: 18px; stroke: var(--cp-dim); }
+/* less room than usual */
+.is-phone .is-compact .cp-home-body { padding-bottom: 12px; }
+.is-phone .is-compact .cp-today { margin-bottom: 12px; }
+.is-phone .is-compact .cp-today li > button { height: 38px; line-height: 37px; }
+.is-phone .is-compact .cp-tiles { gap: 6px; }
+.is-phone .is-compact .cp-tiles button { height: 56px; gap: 9px; padding: 0 10px; }
+.is-phone .is-compact .cp-wide-link { min-height: 46px; margin-top: 6px; }
+.is-phone .is-tight .cp-today { margin-bottom: 8px; }
+.is-phone .is-tight .cp-today li > button { height: 35px; line-height: 34px; }
+.is-phone .is-tight .cp-tiles button { height: 50px; }
+.is-phone .is-tight .cp-wide-link { min-height: 42px; }
+
+/* timetable */
+.cp-days { position: relative; display: flex; margin-bottom: 8px; }
+.cp-days i { position: absolute; inset: 0 auto 0 0; width: calc(100% / var(--days)); border-radius: 12px; background: var(--cp-day); transform: translateX(calc(100% * var(--day))); transition: transform .42s var(--cp-drawer), background-color .2s ease, box-shadow .2s ease; }
+.cp-days i.is-tried { background: var(--cp-try); box-shadow: inset 0 0 0 1px var(--cp-try-edge); }
+.cp-days button { position: relative; flex: 1; height: 46px; font-size: 16px; font-weight: 500; color: var(--cp-soft); transition: color .25s ease, transform .16s ease-out; }
+.cp-app .cp-days button { text-align: center; }
+.cp-days button:active { transform: scale(.95); }
+.cp-days button:is([aria-current], .is-today) { color: #fff; }
+/* today keeps its dot, whichever day is open */
+.cp-days .is-today::after { content: ''; position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--cp-link); }
+.cp-days button:disabled { opacity: .38; }
+.is-phone .cp-rows { margin-top: 6px; }
+.is-phone .cp-weekpage { position: absolute; left: var(--cp-side); right: var(--cp-side); top: calc(var(--cp-head) + 12px); bottom: calc(var(--cp-tabs) + 8px); display: flex; flex-direction: column; }
+.is-phone .cp-weekpage .cp-week { flex: 1 1 0; margin: 0 -2px; animation: cp-near .5s var(--cp-fluid) .06s backwards; }
+@keyframes cp-near { from { opacity: 0; transform: scale(.965); } }
+/* the campus waits behind the week exactly where the day has it, so going back only lifts the dark */
+.is-phone .cp-stage.is-behind { position: absolute; left: 0; right: 0; top: -8px; height: 29cqh; pointer-events: none; }
+/* day or week (phone/Views.jsx): two words, the line under the open one */
+.cp-views { position: relative; display: flex; flex: none; margin-right: -10px; }
+.cp-views i { position: absolute; left: 0; bottom: 5px; height: 3px; border-radius: 2px; background: var(--cp-blue); transform-origin: 0 50%; }
+.cp-app .cp-views button { height: 44px; padding: 0 10px; font-size: 18px; font-weight: 600; color: var(--cp-dim); transition: color .2s ease; }
+.cp-app .cp-views button[aria-pressed=true] { color: var(--cp-ink); }
+/* phone/fold.js: the cards that carry a day's classes between the list and the week */
+.cp-fold-layer { position: absolute; z-index: 3; left: 0; right: 0; top: var(--cp-head); bottom: var(--cp-tabs); overflow: clip; pointer-events: none; }
+.cp-fold-word { position: absolute; z-index: 1; white-space: nowrap; font-variant-numeric: tabular-nums; transform-origin: 0 0; }
+/* the part that moves on its own */
+.cp-fold-word > span { display: block; transform-origin: 0 0; }
+.cp-fold-card { position: absolute; border-radius: 8px; transform-origin: 0 0; }
+.is-phone .cp-weekpanel { flex: none; padding-top: 14px; }
+.is-phone .cp-weekpanel .cp-title { flex: 1; font-size: 24px; line-height: 1.2; }
+.is-phone .cp-weekpanel p { min-height: 23px; margin: 5px 0 12px; font-size: 17px; line-height: 1.35; color: var(--cp-text); }
+.cp-actions { display: flex; gap: 9px; }
+.cp-actions .cp-button { flex: 1; }
+
+/* attendance */
+.is-phone .cp-courses li { padding: 12px 0 14px; border-top: 1px solid var(--cp-line); }
+.cp-course { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cp-name { display: flex; align-items: center; gap: 5px; flex: 0 1 auto; min-height: 26px; font-size: 17px; line-height: 1.25; font-weight: 600; }
+.is-phone .cp-course .cp-link { flex: none; height: 26px; font-size: 15px; }
+.cp-answers { padding: 10px 0 6px; }
+.cp-answer > b { font-weight: 600; transition: color .3s ease; }
+.cp-answer.is-second > b { color: var(--cp-text); }
+.cp-answer { display: flex; align-items: baseline; gap: 7px; font-size: 16px; line-height: 24px; color: #dfe7f3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cp-answer .cp-becomes { font-size: 18px; }
+.cp-answer small { font-size: 14px; color: var(--cp-soft); }
+.cp-answer .cp-held { margin-left: auto; }
+.cp-answer.is-second { font-size: 15px; line-height: 21px; color: var(--cp-soft); }
+.cp-answer.is-second .cp-becomes { font-size: 15px; }
+.cp-facts { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 5px 0 1px; font-size: 14px; color: var(--cp-soft); font-variant-numeric: tabular-nums; }
+.cp-facts b { font-weight: 600; color: #e6edf8; }
+.is-phone .cp-counters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 7px; }
+
+/* marks */
+.is-phone .cp-marklist button { display: grid; grid-template-columns: 1fr auto 18px; gap: 0 12px; align-items: center; width: 100%; min-height: 66px; padding: 9px 0 10px; border-top: 1px solid var(--cp-line); transition: opacity .16s ease; }
+.is-phone .cp-marklist button:active { opacity: .6; }
+.is-phone .cp-marklist .cp-title { font-size: 17px; line-height: 1.25; letter-spacing: 0; margin-bottom: 3px; }
+.is-phone .cp-marklist button > svg { width: 18px; height: 18px; stroke: var(--cp-dim); }
+.is-phone .cp-parts { display: grid; grid-template-columns: repeat(3, max-content); }
+.is-phone .cp-one { position: absolute; inset: 0 0 calc(var(--cp-tabs) + 4px); display: flex; flex-direction: column; }
+.is-phone .cp-one > .cp-stage { flex: 1 1 0; min-height: calc(var(--cp-head) + 80px); touch-action: none; }
+.cp-walk { flex: none; display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; padding: 10px var(--cp-side) 6px; }
+.cp-walk .cp-button { padding: 0; background: none; color: var(--cp-text); }
+/* the way out carries the weight; the ones beside it only step sideways */
+.cp-walk .cp-button.is-out { display: flex; align-items: center; justify-content: center; gap: 9px; background: #26406f; box-shadow: inset 0 0 0 1px #45659f; color: #fff; }
+.cp-walk .cp-button:disabled { opacity: .35; }
+.cp-walk svg { width: 20px; height: 20px; stroke-width: 2.2; }
+/* as tall as the course with the most marks (--rows) needs, whichever one is open. Rows give way first, down to 44px, so the campus keeps 30% of the page */
+.is-phone .cp-one-body { --sum: 72px; --row: clamp(44px, (70cqh - var(--cp-tabs) - 70px - var(--sum)) / var(--rows), 50px); position: relative; flex: 0 1 calc(var(--sum) + var(--rows) * var(--row)); min-height: 0; display: flex; flex-direction: column; padding: 0 var(--cp-side); }
+.is-phone .cp-one-body.has-goal { --sum: 119px; }
+.is-phone .cp-one .cp-marks { --row: inherit; }
+.is-phone .cp-one .cp-mark > i { min-width: max(32px, var(--tops)); }
+/* the course that is being left (walk.js): it lies over the new one, and only the words that go can be seen */
+.is-phone .cp-one-body.cp-walked { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
+.is-phone .cp-one .cp-goal { flex: none; margin: 8px 0 9px; }
+.is-phone .cp-one .cp-marks { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+
+/* cgpa */
+.is-phone .cp-ask { flex-direction: column; align-items: stretch; }
+.is-phone .cp-ask .cp-segmented button { flex: 1; text-align: center; }
+/* now on the left, what could be on the right: one line of words over one line of figures */
+.is-phone .cp-cgpa { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 3px 14px; padding: 8px 0 15px; }
+.is-phone .cp-cgpa > div { display: contents; }
+.is-phone .cp-cgpa > div > small { grid-column: 1 / -1; }
+.is-phone .cp-cgpa > div > small > span { margin-left: 10px; font-size: 14px; font-weight: 400; color: var(--cp-soft); font-variant-numeric: tabular-nums; }
+.is-phone .cp-cgpa > div > .cp-figure b { margin: 2px 0 -4px; font-size: 54px; }
+.cp-estimate { display: flex; align-items: center; gap: 5px; height: 50px; padding: 0 10px 0 17px; border-radius: 15px; background: var(--cp-blue); color: #03102b; font-size: 17px; font-weight: 600; transition: transform .16s ease-out, background-color .2s ease, color .2s ease; }
+.cp-estimate:active { transform: scale(.97); }
+.cp-estimate > svg { width: 18px; height: 18px; stroke-width: 2.4; }
+.cp-estimate.is-trying { padding-left: 14px; background: var(--cp-try); box-shadow: inset 0 0 0 1px var(--cp-try-edge); color: inherit; }
+.cp-estimate small { display: block; font-size: 13px; line-height: 1.2; font-weight: 400; color: var(--cp-try-text); }
+.cp-estimate span b { display: block; font-size: 20px; line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.is-phone .cp-body > .cp-setting { min-height: 60px; }
+.cp-expect-name { display: grid; grid-template-columns: 1fr auto 18px; gap: 0 10px; align-items: center; width: 100%; min-height: 56px; padding: 6px 0; }
+.cp-expect-name em { font-size: 18px; font-weight: 600; }
+.cp-expect.is-out .cp-expect-name em { font-size: 14px; font-weight: 400; }
+.cp-expect.is-trying .cp-expect-name em { margin-right: -9px; padding: 2px 9px; border-radius: 8px; background: var(--cp-try); }
+.cp-expect .cp-drawer .cp-link { height: 44px; font-size: 15px; }
+.cp-expect .cp-drawer .cp-grades { padding-top: 2px; }
+
+/* profile: a room that opens out of the letter, over the page it was opened from (phone/Room.jsx) */
+.cp-room, .cp-room-dim { position: absolute; inset: 0; z-index: 3; }
+.cp-room { --cp-head: calc(max(22px, env(safe-area-inset-top)) + 64px); overflow: hidden; }
+/* a round window that is scaled up, and the room in it, scaled the other way */
+.cp-room-window { position: absolute; border-radius: 50%; overflow: hidden; will-change: transform; }
+.cp-room-inside { position: absolute; background: #000; will-change: transform; }
+.cp-room-view, .cp-room .cp-profile-list { will-change: transform; }
+.cp-room-window.is-whole { border-radius: 0; }
+/* it always lies over the page, as large as the screen: waiting in the letter it must never catch a tap */
+.cp-room:not(.is-open) { pointer-events: none; }
+.cp-room-dim { background: #000; opacity: 0; pointer-events: none; }
+.cp-room-view { position: absolute; inset: 0; }
+.cp-room-view canvas { position: absolute; }
+/* the room starts small, so what fades into a browser's own bar goes on beyond it too */
+.cp-room-view .cp-brow { left: -30%; right: -10%; }
+.cp-room-view .cp-brow::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 40px; background: rgb(var(--bar)); }
+.is-phone .cp-profile { position: absolute; inset: 0 0 var(--cp-tabs); display: flex; flex-direction: column; }
+.is-phone .cp-profile-window { flex: 1 1 0; min-height: calc(var(--cp-head) + 60px); }
+.is-phone .cp-profile-list { flex: none; padding: 0 var(--cp-side) 6px; }
+.is-phone .cp-profile-list > .cp-setting:first-child { border-top: 0; }
+.is-phone .cp-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+.is-phone .cp-links .cp-setting { min-height: 48px; padding: 0 8px 0 13px; gap: 4px; border: 0; border-radius: 13px; background: #141e33; box-shadow: inset 0 0 0 1px var(--cp-edge); font-size: 15px; white-space: nowrap; transition: transform .16s ease-out; }
+.is-phone .cp-links .cp-setting:active { transform: scale(.97); }
+.is-phone .cp-links svg { width: 16px; height: 16px; }
+.is-phone .cp-profile-list > .is-out { min-height: 44px; border: 0; justify-content: center; }
+
+/* a sheet comes up from the bottom and can be pulled down */
+.is-phone .cp-sheet { left: 0; right: 0; bottom: 0; max-height: 88cqh; padding: 0 var(--cp-side); border-radius: 24px 24px 0 0; transform: translateY(100%); }
+.is-phone .cp-sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 40px; background: inherit; }
+.is-phone .cp-grip { display: grid; place-items: center; flex: none; height: 26px; margin: 0 calc(-1 * var(--cp-side)); touch-action: none; cursor: grab; }
+.is-phone .cp-grip::after { content: ''; width: 38px; height: 4px; border-radius: 2px; background: #3a4967; }
+.is-phone .cp-sheet h2 { flex: none; touch-action: none; }
+.is-phone .cp-sheet-body { margin: 14px calc(-1 * var(--cp-side)) 0; padding: 0 var(--cp-side) calc(14px + max(10px, env(safe-area-inset-bottom))); }
+.is-phone .cp-toast { left: 16px; right: 16px; bottom: calc(68px + max(8px, env(safe-area-inset-bottom))); }
+.is-phone .cp-toast.is-top { left: auto; right: var(--cp-side); bottom: auto; top: calc(max(12px, env(safe-area-inset-top) - 10px) + 48px); width: min(272px, calc(100% - 48px)); }
+
+@container (max-height: 679px) {
+    .is-phone .cp-scroll > .cp-stage { min-height: 27cqh; }
+    .is-phone .cp-stage.is-behind { height: 27cqh; }
+    .is-phone .cp-scroll > .cp-stage.is-figures { min-height: 43cqh; }
+    .is-phone .cp-scroll > .cp-stage.is-hills { height: 31cqh; }
+    .is-phone .cp-days button { height: 40px; }
+    .cp-days .is-today::after { bottom: 3px; }
+    .is-phone .cp-row { min-height: 56px; }
+    .is-phone .cp-counter { height: 44px; }
+    .is-phone .cp-counter button { height: 42px; }
+    .is-phone .cp-courses li { padding: 9px 0 10px; }
+    .cp-walk { padding: 7px var(--cp-side) 4px; }
+    .cp-walk .cp-button { min-height: 40px; }
+    .is-phone .cp-profile .cp-setting { min-height: 44px; padding-block: 3px; }
+    .is-phone .cp-profile .cp-setting small { display: none; }
+    .is-phone .cp-links { gap: 6px; margin: 6px 0 0; }
+    .is-phone .cp-profile .cp-links .cp-setting { min-height: 42px; padding: 0 6px 0 11px; font-size: 14px; }
+    .is-phone .cp-profile-list > .is-out { min-height: 40px; }
+    .is-phone .cp-goal { min-height: 40px; font-size: 15px; }
+    .is-phone .cp-one > .cp-stage { min-height: calc(var(--cp-head) + 67px); }
+    .is-phone .cp-one-body { --row: 43px; --sum: 65px; }
+    .is-phone .cp-one-body.has-goal { --sum: 108px; }
+    .is-phone .cp-total b { height: 29px; font-size: 29px; line-height: 29px; }
+    .is-phone .cp-total.is-small b { height: 29px; font-size: 20px; line-height: 35px; }
+    .is-phone .cp-cgpa > div > .cp-figure b { font-size: 46px; }
+    .cp-estimate { height: 46px; }
+    .is-phone .cp-login .cp-segmented { margin-bottom: 8px; }
+    .is-phone .cp-field { margin-bottom: 8px; padding: 6px 14px; }
+    .is-phone .cp-weekpage .cp-button { min-height: 46px; }
+    .is-phone .cp-weekpanel .cp-title { font-size: 20px; }
+    .is-phone .cp-weekpanel p { margin: 2px 0 8px; font-size: 16px; }
+    .is-phone .cp-cell-slim { font-size: 11px; line-height: 1.02; padding: 0 1px; }
+    .is-phone .cp-cell-slim small { margin-top: 1px; font-size: 11px; }
+    .is-phone .cp-cell-full { font-size: 13.5px; }
+    .is-phone .cp-week { --cp-dayhead: 28px; }
+}
+/* here an open course's marks scroll: a row that is cut off shows it */
+@container (max-height: 600px) {
+    .is-phone .cp-one-body { --row: 47px; }
+}
+/* a phone on its side: every page scrolls, and the campus keeps a height it can be read at */
+@container (max-height: 479px) and (min-width: 600px) {
+    .is-phone .cp-home > .cp-stage { min-height: calc(var(--cp-head) + 176px); }
+    .is-phone .cp-scroll > .cp-stage { min-height: 150px; max-height: none; }
+    .is-phone .cp-scroll > .cp-stage.is-figures { min-height: 232px; max-height: none; }
+    .is-phone .cp-scroll > .cp-stage.is-hills { height: 150px; }
+    .is-phone :is(.cp-one, .cp-profile, .cp-weekpage) { overflow-y: auto; scrollbar-width: none; }
+    .is-phone .cp-login .cp-stage { position: absolute; inset: 0 0 40px; }
+    .is-phone .cp-login form { position: absolute; left: 0; top: calc(var(--cp-head) + 12px); width: 400px; }
+    .is-phone .cp-one > .cp-stage { flex: none; height: calc(var(--cp-head) + 150px); }
+    .is-phone .cp-one-body { flex: none; padding-bottom: 20px; }
+    .is-phone .cp-one .cp-marks { overflow: visible; }
+    .is-phone .cp-profile > .cp-profile-window { flex: none; height: calc(var(--cp-head) + 130px); }
+    .is-phone .cp-weekpage .cp-week { flex: none; height: 440px; }
+}
+/* the target and what it needs still stand side by side */
+@container (max-width: 379px) {
+    /* a mark's name goes up a little, and what it was takes the line under it */
+    .cp-mark > b { transition: color .2s ease, transform .34s var(--cp-fluid); }
+    .cp-mark:has(> .cp-was.is-on) > b { transform: translateY(-9px); }
+    .cp-mark > .cp-was { justify-self: start; margin: 20px 0 0; font-size: 14px; }
+    .is-phone .cp-target .cp-step { grid-template-columns: 42px 60px 42px; }
+    .is-phone .cp-turn { width: 40px; height: 40px; }
+    .is-phone .cp-target-row { grid-template-columns: auto 1fr 116px; }
+    .is-phone .cp-target-answer > :is(span, p) { font-size: 13.5px; }
+}
+@container (max-width: 349px) {
+    .is-phone .cp-head small { padding-right: 132px; font-size: 14px; }
+    .is-phone .cp-sem-head h2 { font-size: 14px; white-space: nowrap; }
+    .is-phone .cp-pill [data-tip=fast] span { display: none; }
+    .is-phone .cp-pill [data-tip=fast] { width: 38px; padding: 0 0 0 6px; justify-content: center; }
+    .is-phone .cp-answer:has(.is-on) .cp-held { display: none; }
+    .is-phone .cp-tabs a { font-size: 11.5px; }
+    .cp-app .cp-segmented.is-grading button { gap: 5px; padding: 0 9px 0 7px; font-size: 14px; }
+    .is-phone .cp-tiles b { font-size: 15.5px; }
+    .is-phone .cp-tiles small { font-size: 13px; }
+    .is-phone .cp-tiles svg { width: 20px; height: 20px; }
+    .is-phone .cp-today li > button { grid-template-columns: 43px minmax(0, 1fr) max-content; gap: 0 5px; }
+    .is-phone .cp-today :is(b, .cp-at, em) { font-size: 14.5px; }
+    .is-phone .cp-row { grid-template-columns: 53px 1fr auto; }
+    .is-phone .cp-row .cp-button { width: 62px; }
+    .is-phone .cp-what > b { font-size: 16px; }
+    .is-phone .cp-what > span { font-size: 14px; }
+    .is-phone .cp-free { padding-left: 53px; }
+    .is-phone .cp-answer { gap: 6px; font-size: 14.5px; }
+    .is-phone .cp-answer.is-second { font-size: 14px; }
+    .is-phone .cp-answer .cp-becomes { font-size: 16px; }
+    .is-phone .cp-answer.is-second .cp-becomes { font-size: 14px; }
+    .is-phone .cp-counters { gap: 6px; }
+    .is-phone .cp-counter button:first-child { padding-left: 8px; }
+    .is-phone .cp-app .cp-counter button:last-child { padding-right: 8px; }
+    .is-phone .cp-sum { gap: 16px; }
+    .is-phone .cp-total small { font-size: 14px; }
+    .is-phone .cp-marks { gap: 0 9px; }
+    .is-phone .cp-parts { gap: 1px 10px; }
+    .is-phone .cp-actions .cp-button { padding: 0 6px; font-size: 15px; }
+    .is-phone .cp-week { --cp-timewidth: 32px; }
+    .is-phone .cp-target .cp-step { grid-template-columns: 36px 54px 36px; }
+    .is-phone .cp-turn { width: 36px; height: 36px; }
+    .is-phone .cp-target-row { grid-template-columns: auto 1fr 100px; }
+    .is-phone .cp-target-answer > :is(span, p) { font-size: 12px; }
+    .is-phone .cp-target-answer .cp-figure b { font-size: 22px; }
+    .is-phone .cp-grades { gap: 3px; }
+}
+@container (max-width: 349px) {
+    .cp-tower section:first-of-type { width: 80%; }
+    .cp-pane { width: 66px; height: 57px; }
+    .cp-sill { width: 74px; }
+    .cp-doors a { width: 29px; }
+    .is-phone .cp-links svg { display: none; }
+}
+@media (max-width: 349px) { .is-phone { --cp-side: 20px; } }
+@media (hover: hover) and (pointer: fine) {
+    .cp-tiles button:hover, .cp-wide-link:hover { background: #1d2a45; }
+    .cp-estimate:not(.is-trying):hover { background: #5795f8; }
+    .cp-today li > button:hover b { color: #bcd4ff; }
+}

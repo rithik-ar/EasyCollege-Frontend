@@ -1,0 +1,279 @@
+/* Desktop layouts: their own pages, not the phone's stretched. One column, 1200px and up to 1440px on wide
+   screens, with the bar on the same edges. */
+/* one margin for the words, the campus and the lists (the scene reads it from the heading); the bar goes to the edges */
+.is-desktop { --cp-side: max(40px, 7cqw - 24px, 50cqw - 740px); --cp-barside: 28px; --cp-barheight: 64px; }
+.cp-bar { position: absolute; z-index: 6; left: 0; right: 0; top: 0; height: var(--cp-barheight, 64px); display: flex; align-items: center; padding: 0 var(--cp-barside, 28px); background: rgba(5, 9, 18, .8); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid #1d2840; }
+.cp-bar > b { margin-right: 38px; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.cp-bar nav { position: relative; display: flex; gap: 4px; margin-right: auto; }
+.cp-bar nav a { position: relative; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 15px; border-radius: 12px; font-size: 16.5px; font-weight: 500; color: #c9d4e6; transition: color .2s ease, background-color .2s ease, transform .16s ease-out; }
+.cp-bar nav a[aria-current] { color: #fff; }
+.cp-bar nav a:active { transform: scale(.97); }
+.cp-bar nav svg { width: 19px; height: 19px; stroke-width: 1.9; }
+.cp-marker { position: absolute; left: 0; top: 0; height: 44px; border-radius: 12px; background: #243659; animation: cp-appear .2s ease; transition: transform .32s var(--cp-fluid), width .32s var(--cp-fluid); }
+.is-desktop .cp-pill [data-tip=fast] { padding: 0 8px 0 15px; font-size: 16px; }
+
+.is-desktop .cp-head { left: var(--cp-side); right: var(--cp-side); top: 82px; }
+.is-desktop .cp-head small { font-size: 17px; line-height: 1.35; }
+.is-desktop .cp-head h1 { margin-top: 3px; font-size: clamp(30px, 2.8cqw, 42px); letter-spacing: -.028em; }
+
+.is-desktop .cp-full { position: absolute; inset: var(--cp-barheight) 0 0; display: flex; flex-direction: column; }
+.is-desktop .cp-full > .cp-stage { flex: 1 1 0; min-height: 240px; }
+.is-desktop .cp-column { flex: none; width: min(520px, 100% - 80px); margin: 0 auto; padding: 20px 0 60px; }
+
+/* sign in */
+.is-desktop .cp-login { position: absolute; inset: 0; }
+.is-desktop .cp-login .cp-stage { position: absolute; inset: 0 0 90px; }
+.is-desktop .cp-head.is-login { left: 72px; top: max(60px, calc(50cqh - 270px)); }
+.is-desktop .cp-login form { position: absolute; left: 72px; top: max(158px, calc(50cqh - 172px)); width: 372px; }
+
+/* home: three answers side by side */
+/* tall enough for the longest list from the start: marks and CGPA arrive seconds after the rest, and a list that
+   grows would push the campus up and have it built twice */
+.is-desktop .cp-dash { flex: none; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 0 56px; min-height: 333px; padding: 14px var(--cp-side) 30px; }
+.cp-dash h2 { margin-bottom: 9px; font-size: 17px; line-height: 1.3; font-weight: 500; color: var(--cp-soft); }
+.is-desktop .cp-today li > button { height: 48px; line-height: 47px; }
+.cp-dashlist button { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, auto); gap: 0 14px; align-items: baseline; width: 100%; height: 48px; line-height: 47px; border-top: 1px solid var(--cp-line); }
+.cp-dashlist b { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .2s ease; }
+.cp-dashlist button > span { font-size: 16px; color: var(--cp-text); font-variant-numeric: tabular-nums; }
+.cp-dashlist em { min-width: 96px; font-size: 15px; font-weight: 600; text-align: right; white-space: nowrap; }
+.cp-dashlist strong { font-size: 22px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.cp-dashlist .cp-result { font-size: 20px; line-height: inherit; }
+.cp-dashlist .cp-result small { display: none; }
+.is-desktop .cp-dash .cp-link { height: 44px; }
+/* at the foot of its column, where it ends up anyway once the marks are in */
+.is-desktop .cp-dash > section:last-child { display: flex; flex-direction: column; }
+.is-desktop .cp-dash .cp-wide-link { margin-top: auto; }
+
+/* the campus runs across the page and what it's about stands below, in a room that keeps its height, so the ground
+   never moves while something is picked */
+.is-desktop .cp-below { flex: none; padding: 16px var(--cp-side) 26px; }
+.cp-unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* a card over the building or hill that is pointed at */
+.cp-peek { position: absolute; z-index: 7; left: 0; top: 0; min-width: 190px; max-width: 330px; padding: 11px 15px 12px; border-radius: 14px; background: #131c2e; box-shadow: 0 0 0 1px #2b3b5c, 0 14px 40px rgba(0, 0, 0, .55); pointer-events: none; animation: cp-peek .18s var(--cp-fluid); }
+.cp-peek.is-leaving { animation: cp-menu-out .12s ease-out forwards; }
+@keyframes cp-peek { from { opacity: 0; scale: .94; } }
+.cp-peek > b { display: block; margin-bottom: 5px; font-size: 16px; line-height: 1.25; font-weight: 600; text-wrap: balance; }
+.cp-peek dl { margin: 0; }
+.cp-peek dl > div { display: flex; justify-content: space-between; gap: 26px; font-size: 14.5px; line-height: 1.55; color: var(--cp-soft); }
+.cp-peek dd { margin: 0; font-weight: 600; color: var(--cp-ink); font-variant-numeric: tabular-nums; }
+
+/* timetable: the week under the whole campus. Rows get shorter before anything has to scroll */
+.is-desktop .cp-full.is-week > .cp-stage { min-height: 172px; }
+.cp-weekroom { flex: none; --row: clamp(40px, max((100cqh - 392px) / var(--rows, 8), min(45px, (100cqh - 316px) / var(--rows, 8))), 66px); height: calc(var(--rows, 8) * var(--row) + 60px); margin: 0 var(--cp-side) 22px; }
+.cp-weekroom .cp-stale-fold { position: relative; z-index: 3; }
+.cp-planned { position: absolute; z-index: 2; right: var(--cp-side); top: 26px; display: flex; align-items: baseline; gap: 14px; font-size: 17px; opacity: 0; transform: translateY(-4px); transition: opacity .13s ease, transform .13s ease; }
+.cp-planned.is-on { opacity: 1; transform: none; transition: opacity .25s ease, transform .3s var(--cp-fluid); }
+/* the way to skip a class is on the class: there when it's pointed at, and always on the picked one. On the right,
+   clear of the middle, or a click meant for the class would land on it */
+.cp-bunk { position: relative; z-index: 2; align-self: center; justify-self: end; top: 10px; left: -9px; height: 24px; padding: 0 9px; border-radius: 7px; opacity: 0; pointer-events: none; transition: opacity .12s ease, scale .16s ease-out, background-color .15s ease; }
+.cp-app .cp-bunk { background: #2b3f69; font-size: 13.5px; line-height: 1; font-weight: 600; text-align: center; color: #fff; }
+.cp-app .cp-bunk.is-picked { background: var(--cp-blue); color: #03102b; }
+.cp-app .cp-bunk[aria-pressed=true] { background: #17223a; box-shadow: inset 0 0 0 1px var(--cp-edge); color: #fff; }
+.cp-bunk:active { scale: .95; }
+.cp-bunk.is-open { top: 0; justify-self: start; width: 58px; padding: 0; height: 28px; border-radius: 9px; left: calc(var(--cp-open) - 70px); }
+.cp-bunk.is-open.is-long { align-self: end; width: 74px; left: calc(var(--cp-open) - 86px); margin-bottom: 12px; }
+.cp-bunk:is(.is-picked, :focus-visible), .cp-class:hover + .cp-bunk, .cp-bunk:hover { opacity: 1; pointer-events: auto; }
+.cp-bunk.is-day { opacity: 1; pointer-events: auto; top: -1px; justify-self: start; left: calc(var(--cp-open) - 96px); width: 86px; height: 28px; animation: cp-appear .2s ease .22s backwards; }
+.cp-app .cp-bunk.is-day { background: none; color: var(--cp-link); }
+.cp-app .cp-bunk.is-day[aria-pressed=true] { background: none; box-shadow: none; }
+/* its percentage steps aside, down beside the time */
+.is-desktop .cp-cell-full small { transform-origin: 0 50%; transition: transform .44s var(--cp-drawer), opacity 0s linear .44s, translate .26s var(--cp-fluid), scale .26s var(--cp-fluid); }
+.is-desktop .cp-class.is-open .cp-cell-full small { transition: transform .44s var(--cp-drawer), opacity 0s, translate .26s var(--cp-fluid), scale .26s var(--cp-fluid); }
+.is-desktop .cp-class.is-open:not(.is-long):has(+ .cp-bunk):is([aria-current], :hover, :has(+ .cp-bunk:hover)) .cp-cell-full small { translate: calc(132px + 100% - var(--cp-open)) 10px; scale: .84; }
+/* no line for the time in a very low window: there it makes way for the button. The campus and the line above say it */
+.is-desktop .cp-week.is-low .cp-class.is-open:not(.is-long):has(+ .cp-bunk):is([aria-current], :hover, :has(+ .cp-bunk:hover)) .cp-cell-full small { opacity: 0; transition: opacity .15s ease; }
+.is-desktop .cp-week { --cp-break: 14px; --cp-dayhead: 44px; --cp-timewidth: 58px; height: 100%; margin-left: -10px; touch-action: none; }
+.is-desktop .cp-dayname { font-size: 17px; }
+.is-desktop .cp-time { padding-right: 10px; font-size: 14px; }
+.is-desktop .cp-week :is(.cp-class, .cp-clip, .cp-clip > *, .cp-ring) { border-radius: 10px; }
+.is-desktop .cp-cell-slim { font-size: 15px; line-height: 1.2; }
+.is-desktop .cp-cell-slim small { font-size: 14.5px; line-height: 1.2; }
+.is-desktop .cp-cell-full { padding: 4px 14px; font-size: 16.5px; }
+.is-desktop .cp-cell-full > b { padding-right: 50px; }
+.is-desktop .cp-cell-full > i { font-size: 14px; }
+.is-desktop .cp-cell-full > em { font-size: 14.5px; }
+.is-desktop .cp-cell-full small { right: 14px; font-size: 18px; }
+.is-desktop .cp-class.is-long .cp-cell-full { padding-top: 12px; }
+.is-desktop .cp-class.is-long .cp-cell-full small { top: 12px; }
+.is-desktop .cp-weekwait { height: 100%; padding: 44px 0 0 48px; }
+.cp-menu { position: fixed; z-index: 9; display: grid; width: 220px; padding: 6px; border-radius: 14px; background: #131c2e; box-shadow: 0 0 0 1px #2b3b5c, 0 18px 50px rgba(0, 0, 0, .6); animation: cp-menu .16s var(--cp-fluid); transform-origin: 0 0; }
+@keyframes cp-menu { from { opacity: 0; transform: scale(.96); } }
+.cp-app :is(.cp-menu, .cp-dropdown).is-leaving { animation: cp-menu-out .13s ease-out forwards; pointer-events: none; }
+@keyframes cp-menu-out { to { opacity: 0; transform: scale(.98); } }
+.cp-menu button { height: 42px; padding: 0 12px; border-radius: 9px; font-size: 16px; font-weight: 500; }
+.cp-menu button:disabled { opacity: .4; }
+
+/* attendance: every course in one table */
+.is-desktop .cp-full.is-table > .cp-stage { min-height: 200px; }
+.is-desktop .cp-tablewrap { flex: 0 1 auto; min-height: 220px; padding: 0 var(--cp-side) 24px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2b3b5c transparent; }
+/* a full table's room while it loads: a header and nine courses */
+.is-desktop .cp-tablewrap.is-waiting { flex-basis: 524px; }
+.cp-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cp-table thead th { position: sticky; top: 0; z-index: 2; height: 50px; padding: 0 14px 9px 0; vertical-align: bottom; background: #000; font-size: 15px; line-height: 1.25; font-weight: 500; text-align: left; white-space: nowrap; color: var(--cp-soft); }
+.cp-table :is(tbody th, td) { height: 50px; padding: 0 14px 0 0; border-top: 1px solid var(--cp-line); font-size: 17px; white-space: nowrap; }
+.cp-table tbody th { width: 24%; max-width: 0; font-weight: 600; text-align: left; transition: color .2s ease; }
+.cp-table b { font-weight: 600; }
+/* every figure stands in the middle, right under its label, as the three counters do */
+.cp-table tr:not(:has([colspan])) > :is(th, td):nth-child(n+2):nth-child(-n+6), .cp-table [colspan] { padding-inline: 10px; text-align: center; }
+/* a changed figure stays there, what it was hangs to its left */
+.cp-spot { position: relative; display: inline-block; }
+.cp-table .cp-was { font-size: 15px; }
+.cp-table td .cp-counter { margin: 0 auto; }
+.cp-table td.is-soft { font-size: 15px; color: var(--cp-soft); }
+.cp-table :is(th, td):nth-child(2) { min-width: 104px; }
+.cp-table tr.is-lit > * { background: #0b1322; }
+.cp-table tr.is-lit > th { color: #bcd4ff; }
+.cp-table .cp-counter { width: 112px; height: 40px; }
+.cp-table .cp-counter small { display: none; }
+.cp-table .cp-counter button { height: 38px; }
+.cp-table thead .is-centre { padding-right: 14px; text-align: center; width: 126px; }
+.cp-app .cp-table .is-end { padding-right: 0; text-align: right; }
+.cp-table .cp-link { height: 36px; font-size: 15px; }
+.cp-table thead .cp-link { height: 20px; }
+
+/* marks: the open course under its building, everything in one row */
+.is-desktop .cp-full.is-marks > .cp-below { height: 200px; }
+.cp-swap { position: relative; }
+.cp-course-now { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 52px; align-items: center; }
+.cp-course-now > header { grid-column: 1 / -1; display: flex; align-items: center; gap: 22px; min-height: 40px; }
+.cp-course-now > header .cp-title { flex: 0 1 auto; font-size: 24px; line-height: 1.2; }
+.cp-course-now > header p { font-size: 15px; color: var(--cp-soft); }
+.is-desktop .cp-course-now .cp-goal { width: auto; min-height: 38px; margin-left: auto; padding: 0 18px; font-size: 15px; }
+.is-desktop .cp-course-now .cp-sum { gap: 34px; align-self: start; padding-top: 2px; }
+.is-desktop .cp-total b { height: 54px; font-size: 54px; line-height: 54px; }
+.is-desktop .cp-total.is-small b { height: 54px; font-size: 27px; line-height: 66px; }
+/* trying something changes nothing in the room these take: the new figure reaches over the sum, which goes down a line */
+.is-desktop .cp-course-now .cp-sum { position: relative; }
+.is-desktop .cp-total .cp-would { position: absolute; }
+.is-desktop .cp-total .cp-becomes.is-on > .cp-unit { display: inline; opacity: 0; }
+.is-desktop .cp-total.is-small { transition: opacity .22s ease .22s; } /* once the other figure has gone */
+.is-desktop .is-tried > .cp-total.is-small { opacity: 0; transition: opacity .1s ease; }
+.is-desktop .cp-sum-under { position: absolute; left: 0; top: calc(100% + 7px); font-size: 14px; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--cp-soft); opacity: 0; transition: opacity .1s ease; }
+.is-desktop .is-tried > .cp-sum-under { opacity: 1; transition: opacity .26s ease .12s; }
+.cp-boxes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, var(--wide))); gap: 0 12px; }
+.cp-box { text-align: center; }
+.cp-box > b { display: block; margin-bottom: 6px; font-size: 15px; line-height: 1.25; font-weight: 500; color: var(--cp-text); white-space: nowrap; transition: color .2s ease; }
+.cp-box.is-picked > b { color: #fff; }
+.cp-box > i { display: block; margin-top: 5px; font-size: 13.5px; line-height: 1.3; color: var(--cp-soft); white-space: nowrap; }
+.cp-box > div { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; height: 46px; border-radius: 13px; background: var(--cp-card); box-shadow: inset 0 0 0 1px var(--cp-edge); transition: background-color .2s ease, box-shadow .2s ease; }
+.cp-box.is-due > div { background: none; }
+.cp-box.is-trying > div { background: var(--cp-try); box-shadow: inset 0 0 0 1px var(--cp-try-edge); }
+.cp-app .cp-box.is-picked > div { box-shadow: inset 0 0 0 1.5px var(--cp-link); }
+.cp-app .cp-box button { height: 44px; font-size: 20px; line-height: 1; text-align: center; color: var(--cp-text); transition: opacity .2s ease, transform .12s ease-out; }
+.cp-box button:active:not(:disabled) { transform: scale(.86); }
+.cp-box button:disabled { opacity: .3; }
+.cp-app .cp-box input { width: 100%; height: 44px; text-align: center; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; outline: none; }
+.cp-box input::placeholder { color: var(--cp-dim); }
+.cp-box output { display: block; height: 46px; font-size: 21px; line-height: 46px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* cgpa: the results of one semester, or what this one could make of them. Both keep the same room */
+.is-desktop .cp-full.is-cgpa > .cp-stage { min-height: 200px; }
+/* as tall as the fullest semester, so switching between them moves nothing */
+.is-desktop .cp-full.is-cgpa > .cp-below { min-height: calc(214px + var(--rows, 3) * 52px); }
+.is-desktop .cp-cgpa { display: flex; align-items: center; gap: 26px; padding-bottom: 12px; }
+.is-desktop .cp-cgpa > div > .cp-figure b { margin-top: 2px; font-size: 54px; }
+.is-desktop .cp-cgpa > span { align-self: flex-end; padding-bottom: 3px; }
+.is-desktop .cp-cgpa .cp-setting { width: auto; margin-left: auto; padding: 0; border: 0; }
+.is-desktop .cp-cgpa .cp-setting > span { display: none; }
+.is-desktop .cp-cgpa > .cp-button { display: flex; align-items: center; gap: 6px; padding: 0 16px 0 20px; }
+.is-desktop .cp-cgpa > .cp-button:nth-child(3) { margin-left: auto; }
+.cp-cgpa > .cp-button svg { width: 18px; height: 18px; stroke-width: 2.4; }
+.cp-semtabs { position: relative; display: flex; gap: 0; margin: 0 -14px; }
+.cp-semtabs > i { z-index: 1; position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--cp-blue); transition: transform .34s var(--cp-drawer), width .34s var(--cp-drawer); }
+.cp-app .cp-semtabs button { height: 46px; padding: 0 14px; font-size: 17px; font-weight: 600; color: var(--cp-dim); white-space: nowrap; transition: color .2s ease; }
+.cp-app .cp-semtabs button[aria-selected=true] { color: #fff; }
+.cp-semtabs em { margin-left: 8px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--cp-soft); }
+.cp-semtabs [aria-selected=true] em { color: var(--cp-safe); }
+.cp-subjects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 44px; border-top: 1px solid var(--cp-line); }
+.is-desktop .cp-subjects .cp-subject { min-height: 52px; padding: 4px 0; border-top: 0; border-bottom: 1px solid var(--cp-line); }
+.cp-subjects .cp-subject > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-subjects + .cp-note { margin-top: 12px; }
+.cp-if { display: flex; align-items: flex-start; gap: 48px; padding-bottom: 10px; }
+.cp-if > .cp-button { display: flex; align-items: center; gap: 8px; margin-left: auto; padding: 0 20px 0 16px; }
+.cp-if > .cp-button svg { width: 18px; height: 18px; stroke-width: 2.2; }
+.is-desktop .cp-if .cp-result-pair { gap: 30px; }
+.is-desktop .cp-if :is(.cp-result-pair small, .cp-target label, .cp-target-answer > span) { font-weight: 400; display: block; font-size: 14.5px; line-height: 20px; color: var(--cp-soft); }
+.is-desktop .cp-if .cp-result-pair b { display: block; margin-top: 4px; font-size: 34px; line-height: 40px; }
+/* one line with the result beside it: names above, then the box, ⇄, the answer and its way back */
+.is-desktop .cp-if .cp-target { --row: 48px; display: grid; grid-template-columns: auto auto 132px auto; grid-template-rows: 20px 40px; gap: 4px 18px; align-items: center; padding: 0; border: 0; }
+.is-desktop .cp-target :is(.cp-target-head, .cp-target-row) { display: contents; }
+.is-desktop .cp-target .cp-link { grid-area: 2 / 4; }
+.is-desktop .cp-target .cp-step { grid-area: 2 / 1; }
+.is-desktop .cp-target .cp-turn { grid-area: 2 / 2; width: 40px; height: 40px; }
+.is-desktop .cp-target-answer { grid-area: 1 / 3 / 3; height: 64px; text-align: left; }
+.is-desktop .cp-target-answer > div { flex-direction: row-reverse; justify-content: flex-end; }
+.is-desktop .cp-target-answer .cp-figure b { font-size: 28px; line-height: 40px; }
+.is-desktop .cp-target-answer .cp-figure b + b { left: 0; right: auto; }
+.is-desktop .cp-target-answer .cp-change { margin: 0 0 0 7px; }
+.is-desktop .cp-target-answer > p { margin: auto 0 0; }
+.is-desktop .is-estimating .cp-expect-head { padding: 8px 0 4px; }
+.cp-expects.is-table { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; }
+.cp-expects.is-table .cp-expect { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 1.35fr) 62px; gap: 0 14px; align-items: center; min-height: 50px; border-top: 1px solid var(--cp-line); }
+.cp-expects.is-table .cp-expect > span b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-expects.is-table .cp-grades button { min-height: 36px; border-radius: 9px; }
+.cp-expects.is-table .cp-grades small { display: none; }
+.cp-app .cp-expects.is-table .cp-expect > .cp-link { font-size: 14px; text-align: right; }
+
+/* the profile is a menu, dialogs stand in the middle */
+.cp-dropdown { position: absolute; z-index: 8; right: var(--cp-barside); top: 72px; width: 350px; max-height: calc(100cqh - 90px); padding: 6px 20px; overflow-y: auto; scrollbar-width: none; border-radius: 20px; background: #0d1525; box-shadow: 0 0 0 1px #243049, 0 24px 70px rgba(0, 0, 0, .55); transform-origin: calc(100% - 22px) 0; animation: cp-menu .2s var(--cp-fluid); }
+.cp-dropdown > p { padding: 12px 0 10px; }
+.cp-dropdown > p b { display: block; font-size: 18px; line-height: 1.25; font-weight: 600; }
+.cp-dropdown > p small { font-size: 14px; color: var(--cp-soft); }
+.cp-dropdown .cp-setting { min-height: 46px; font-size: 16px; }
+.is-desktop .cp-sheet { left: 50%; top: 50%; width: min(560px, 100% - 60px); max-height: min(86cqh, 800px); padding: 24px 26px 0; border-radius: 20px; box-shadow: 0 0 0 1px #243049, 0 24px 70px rgba(0, 0, 0, .55); opacity: 0; transform: translate(-50%, -50%) scale(.96); }
+.is-desktop .cp-grip { display: none; }
+.is-desktop .cp-sheet h2 { padding-right: 44px; }
+.is-desktop .cp-sheet-body { margin: 14px -26px 0; padding: 0 26px 26px; }
+.cp-close { position: absolute; z-index: 2; top: 16px; right: 14px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--cp-soft); transition: background-color .15s ease, color .15s ease, transform .16s ease-out; }
+.cp-close:active { transform: scale(.94); }
+.cp-close svg { width: 20px; height: 20px; }
+.is-desktop .cp-toast { left: 50%; bottom: 32px; width: 420px; margin-left: -210px; }
+.is-desktop .cp-toast.is-top { left: auto; right: var(--cp-barside); top: 60px; bottom: auto; width: 300px; margin: 0; }
+
+@container (max-width: 1120px) {
+    .cp-bar nav svg { display: none; }
+    .cp-bar nav a { padding: 0 12px; }
+    .is-desktop .cp-dash { grid-template-columns: 1.1fr 1.15fr .95fr; gap: 0 32px; }
+    .cp-dashlist button { gap: 0 8px; }
+    .cp-dashlist em { min-width: 88px; }
+    .cp-table :is(tbody th, td, thead th) { padding-right: 8px; font-size: 15px; }
+    .cp-table thead th { font-size: 14px; }
+    .cp-table tbody th { min-width: 180px; }
+    .cp-table :is(th, td):nth-child(2) { min-width: 0; }
+    .cp-table .cp-counter { width: 96px; }
+    .cp-expects.is-table { gap: 0 30px; }
+    .cp-expects.is-table .cp-expect { grid-template-columns: minmax(0, 1fr) 222px 58px; gap: 0 10px; }
+    .cp-expects.is-table .cp-expect > span b { font-size: 15px; }
+    .cp-if { gap: 30px; }
+    .cp-boxes { gap: 0 8px; }
+    .cp-course-now { gap: 14px 30px; }
+    .cp-subjects { gap: 0 26px; }
+    .cp-table thead .is-centre { width: 104px; padding-right: 8px; }
+    .cp-table :is(th, td):nth-child(6) { display: none; }
+}
+@container (max-height: 760px) {
+    .cp-expects.is-table .cp-expect { min-height: 45px; }
+    .cp-expects.is-table .cp-grades button { min-height: 33px; }
+    .is-desktop .is-estimating .cp-expect-head { padding: 2px 0; }
+    .cp-if { padding-bottom: 4px; }
+    .is-desktop .cp-below { padding-top: 10px; padding-bottom: 16px; }
+    .is-desktop .cp-head { top: 74px; }
+    .is-desktop .cp-head h1 { font-size: 28px; margin-top: 0; }
+    .is-desktop .cp-dash { min-height: 309px; }
+    .is-desktop .cp-today li > button { height: 42px; line-height: 41px; }
+    .cp-dashlist button { height: 42px; line-height: 41px; }
+    .cp-table :is(tbody th, td) { height: 44px; }
+    .cp-table .cp-counter { height: 36px; }
+    .cp-table .cp-counter button { height: 34px; }
+    .is-desktop .cp-full.is-table > .cp-stage { min-height: 184px; }
+}
+@media (hover: hover) and (pointer: fine) {
+    .cp-bar nav a:hover:not([aria-current]) { background: rgba(147, 186, 255, .09); color: #fff; }
+    .cp-dashlist button:hover b { color: #bcd4ff; }
+    .cp-menu button:hover:not(:disabled) { background: #22314f; }
+    .cp-close:hover { background: #1a2540; color: #fff; }
+    .cp-app .cp-semtabs button:hover { color: #fff; }
+    .cp-app .cp-bunk:not(.is-day):hover { filter: brightness(1.12); }
+    .cp-box button:hover:not(:disabled) { color: #fff; }
+}

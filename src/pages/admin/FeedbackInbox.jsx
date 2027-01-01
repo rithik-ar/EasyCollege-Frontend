@@ -1,9 +1,19 @@
 import React, { useState } from 'react';
 import useAdminFetch from './useAdminFetch';
 import { PanelState, RefreshButton, Segmented, Skeleton } from './AdminParts';
-import { FEEDBACK_TYPES, formatAgo, formatDayTime } from './format';
+import { FEEDBACK_TYPES, LOOK_PAGES, LOOK_RATINGS, formatAgo, formatDayTime } from './format';
 
-const FILTERS = [['', 'All'], ['Bug Report', 'Bugs'], ['Feature Request', 'Features'], ['General Feedback', 'General']];
+const FILTERS = [['', 'All'], ['Bug Report', 'Bugs'], ['Feature Request', 'Features'], ['General Feedback', 'General'], ['New look', 'New look']];
+
+// "Love it. Marks needs work." for the answers to the new look's question
+const lookAnswer = ({ rating, page }) => {
+    const found = LOOK_RATINGS.find(entry => entry.key === rating);
+    if (!found) return '';
+    return `${found.label}.${page && page !== 'none' ? ` ${LOOK_PAGES[page]} needs work.` : ''}`;
+};
+
+// Types added later share the last colour
+const tagIndex = (type) => (FEEDBACK_TYPES.includes(type) ? FEEDBACK_TYPES.indexOf(type) : FEEDBACK_TYPES.length - 1);
 
 function FeedbackInbox({ token, onExpired, onOpenStudent }) {
     const [type, setType] = useState('');
@@ -36,10 +46,10 @@ function FeedbackInbox({ token, onExpired, onOpenStudent }) {
                     {items.map(item => (
                         <li key={item.id}>
                             <div className="adm-inbox-meta">
-                                <span className={`adm-tag is-${FEEDBACK_TYPES.indexOf(item.type)}`}>{item.type}</span>
+                                <span className={`adm-tag is-${tagIndex(item.type)}`}>{item.type}</span>
                                 <time dateTime={item.created_at} title={formatDayTime(item.created_at)}>{formatAgo(item.created_at)}</time>
                             </div>
-                            <p className="adm-inbox-message">{item.message}</p>
+                            <p className="adm-inbox-message">{[lookAnswer(item), item.message].filter(Boolean).join('\n')}</p>
                             <div className="adm-inbox-from">
                                 <button type="button" className="adm-roll" onClick={() => onOpenStudent(item.roll_number)}>{item.roll_number}</button>
                                 <span className="adm-dim">{item.name}</span>

@@ -25,12 +25,15 @@ export function gradePoints(grade, regulation) {
     return scaleFor(regulation).find(entry => entry.letter === letter)?.points ?? null;
 }
 
-// The line telling a student some courses aren't counted, or null when every grade is recognised.
+// The grade of every course that isn't counted because its grade isn't recognised.
 // rows: { grade, credits }. RA and 0-credit courses don't count here, as they are expected to add nothing.
+export const unrecognisedGrades = (rows, regulation) => rows
+    .filter(row => Number(row.credits) > 0 && !(row.grade || '').startsWith('RA') && gradePoints(row.grade, regulation) === null)
+    .map(row => row.grade);
+
+// The line telling a student some courses aren't counted, or null when every grade is recognised.
 export function unrecognisedNotice(rows, regulation) {
-    const grades = rows
-        .filter(row => Number(row.credits) > 0 && !(row.grade || '').startsWith('RA') && gradePoints(row.grade, regulation) === null)
-        .map(row => row.grade);
+    const grades = unrecognisedGrades(rows, regulation);
     if (grades.length === 0) return null;
     const names = [...new Set(grades.filter(Boolean))].join(', ');
     const label = names ? ` (${names})` : '';

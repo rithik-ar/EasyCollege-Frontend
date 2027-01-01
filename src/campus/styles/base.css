@@ -1,0 +1,609 @@
+/* The new look: what phone and desktop share. Every class starts with cp-. Layouts are in phone.css and
+   desktop.css; the campus itself is drawn on the canvas (scene/). */
+.cp-app {
+    --cp-ink: #f8fafc; --cp-soft: #a9b6ca; --cp-dim: #8593a9; --cp-text: #c6d1e3;
+    --cp-line: #1d2738; --cp-card: #17223a; --cp-edge: #2b3b5c; --cp-well: #0b1220; --cp-dash: #a9c1ee;
+    --cp-blue: #3b82f6; --cp-link: #93c5fd; --cp-fast: #fb923c; --cp-under: #000;
+    /* what is only being tried out, and what would come of it: lit */
+    --cp-day: #1d222c; /* the open day: grey, so that blue can only mean a bunk */
+    --cp-try: #223a66; --cp-try-edge: #4a6cae; --cp-try-text: #b9d2ff;
+    /* the four states of a course, light enough to read on black */
+    --cp-safe: #a3cbfc; --cp-last: #f2d58a; --cp-risk: #fca4a4; --cp-none: #b4bfd1; --cp-good: #86e0a3;
+    /* the week's cells, and the same ones on the open day */
+    --cp-cell-safe: #131b2c; --cp-cell-last: #2d2511; --cp-cell-risk: #3a1b22; --cp-cell-none: #0e1420;
+    --cp-cell-safe-open: #1c2943; --cp-cell-last-open: #473815; --cp-cell-risk-open: #572530; --cp-cell-none-open: #162033;
+    --cp-fluid: cubic-bezier(.23, 1, .32, 1); --cp-drawer: cubic-bezier(.32, .72, 0, 1);
+    position: fixed; inset: 0; overflow: clip; z-index: 1;
+    background: #000; color: var(--cp-ink); color-scheme: dark;
+    font: 16px/1.5 'Outfit', system-ui, sans-serif;
+    container-type: size; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+}
+/* set while the new look is up (SceneHost.jsx): nothing behind the app can scroll */
+html.cp-on, html.cp-on body { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+html.cp-on body { padding: 0; }
+/* element defaults carry no weight, so any cp- class can override them */
+:where(.cp-app) :where(*, *::before, *::after) { min-width: 0; min-height: 0; }
+:where(.cp-app) :where(h1, h2, h3, p, ol) { margin: 0; padding: 0; }
+:where(.cp-app) ol { list-style: none; }
+:where(.cp-app) :where(i, em) { font-style: normal; }
+:where(.cp-app) :where(button, input, textarea) { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+:where(.cp-app) :where(button) { cursor: pointer; touch-action: manipulation; text-align: inherit; }
+:where(.cp-app) :where(button:disabled) { cursor: default; }
+:where(.cp-app) :where(a) { color: inherit; text-decoration: none; }
+:where(.cp-app) :where(input, textarea) { user-select: text; -webkit-user-select: text; }
+:where(.cp-app) :where(button, a, input, textarea):focus-visible { outline: 2px solid var(--cp-link); outline-offset: 2px; }
+:where(.cp-app) :where(svg) { flex: none; fill: none; stroke: currentColor; }
+.cp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .2s ease; }
+.cp-canvas.is-off { opacity: 0; }
+/* the browser's own bars (ui/Bars.jsx): their colour runs into the page's. Eased by hand, a straight fade shows its end */
+.cp-brow, .cp-foot { position: absolute; left: 0; right: 0; pointer-events: none; }
+.cp-brow { top: 0; height: 112px; background: linear-gradient(rgb(var(--bar)), rgba(var(--bar), .86) 12%, rgba(var(--bar), .58) 30%, rgba(var(--bar), .32) 50%, rgba(var(--bar), .12) 72%, rgba(var(--bar), 0)); }
+.cp-foot { bottom: 0; height: 44px; background: linear-gradient(rgba(var(--bar), 0), rgba(var(--bar), .25) 40%, rgba(var(--bar), .62) 70%, rgb(var(--bar))); }
+
+.cp-app .is-safe { color: var(--cp-safe); }
+.cp-app .is-last { color: var(--cp-last); }
+.cp-app .is-risk { color: var(--cp-risk); }
+.cp-app .is-none { color: var(--cp-none); }
+.cp-app .is-good { color: var(--cp-good); }
+.cp-app .is-plain, .cp-app .is-soft { color: var(--cp-text); }
+
+/* ---- the words on top ---- */
+.cp-head { position: absolute; z-index: 3; pointer-events: none; }
+.cp-head > :is(small, button) { animation: cp-appear .3s ease .1s backwards; }
+/* logging out: goodbye stays where the heading was, then the sign-in page takes its place (Login.jsx, GOODBYE in CampusApp.jsx) */
+.cp-head.is-farewell { animation: cp-leave .22s ease 1.1s forwards; }
+.cp-head.is-farewell > small { animation: none; }
+.cp-head.is-after { animation: cp-appear .4s ease 1.3s backwards; }
+.cp-login.is-after > form { animation: cp-appear .45s ease .9s backwards; }
+.cp-head small { display: block; color: var(--cp-soft); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-head h1 { font-weight: 600; line-height: 1.12; letter-spacing: -.022em; text-wrap: balance; font-family: inherit; }
+.cp-head button { pointer-events: auto; }
+.cp-back { display: flex; align-items: center; gap: 3px; font-weight: 500; color: var(--cp-link); }
+.cp-back svg { width: 21px; height: 21px; stroke-width: 2.2; }
+.cp-back:active { opacity: .6; }
+
+/* ---- refresh, Fast Mode and profile: one object ---- */
+.cp-top { display: flex; align-items: center; gap: 2px; }
+.cp-top button { height: 40px; display: grid; place-items: center; border-radius: 14px; transition: transform .16s ease-out, opacity .2s ease; }
+.cp-top button:active:not(:disabled) { transform: scale(.92); }
+.cp-top svg { width: 21px; height: 21px; stroke: #dbe4f3; stroke-width: 1.9; }
+.cp-refresh { width: 42px; }
+.cp-refresh.is-off { opacity: 0; visibility: hidden; }
+.cp-refresh.is-spinning svg { animation: cp-spin 1s linear infinite; }
+@keyframes cp-spin { to { transform: rotate(360deg); } }
+.cp-pill { position: relative; display: flex; align-items: center; height: 40px; border-radius: 20px; background: #0d131f; box-shadow: inset 0 0 0 1px var(--cp-edge); transition: background-color .45s ease; }
+.cp-pill.is-fast { background: #2a1a0c; transition-duration: .12s; }
+.cp-pill > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.cp-pill > svg rect { width: calc(100% - 2px); height: calc(100% - 2px); stroke: var(--cp-fast); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .6s cubic-bezier(.4, .08, .12, 1), opacity .16s ease-out .44s; }
+/* it runs round from the bolt when it goes on, and back into it when it goes off, slowing down as it gets there */
+.cp-pill.is-fast > svg rect { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset .5s cubic-bezier(.3, .4, .12, 1), opacity .05s linear; }
+.cp-pill [data-tip=fast] { display: flex; align-items: center; gap: 6px; padding: 0 6px 0 12px; font-size: 15px; font-weight: 500; color: var(--cp-text); touch-action: manipulation; transition: color .1s ease, transform .16s ease-out; }
+/* the colour changes under the finger; the ring only follows */
+.cp-pill [data-tip=fast] svg { width: 16px; height: 16px; stroke: var(--cp-soft); transition: fill .1s ease, stroke .1s ease, transform .28s var(--cp-fluid); }
+.cp-pill [data-tip=fast]:active svg { transform: scale(.72); transition-duration: .06s; }
+.cp-pill.is-fast [data-tip=fast] { color: #fed7aa; }
+.cp-pill.is-fast [data-tip=fast] svg { fill: var(--cp-fast); stroke: var(--cp-fast); }
+.cp-me { width: 40px; }
+.cp-me b, .cp-me svg { grid-area: 1 / 1; transition: opacity .2s ease, transform .3s var(--cp-fluid); }
+.cp-me b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #dbe8ff; color: #0a1428; font-size: 16px; font-weight: 600; }
+.cp-me svg { opacity: 0; transform: rotate(-45deg) scale(.7); }
+.cp-me.is-open b { opacity: 0; transform: scale(.7); }
+.cp-me.is-open svg { opacity: 1; transform: none; }
+
+/* ---- pages swap in place; the campus behind never cuts ---- */
+.cp-pages { transition: opacity .16s ease; }
+.cp-pages.is-gone { opacity: 0; }
+.cp-chrome { transition: opacity .2s ease; }
+.cp-chrome.is-gone { opacity: 0; }
+/* what a page was waiting for fades in rather than popping up */
+.cp-app :is(.cp-courses, .cp-marklist, .cp-table, .cp-dashlist, .cp-today > ol, .cp-cgpa, .cp-sems, .cp-empty, .cp-note) { animation: cp-appear .35s ease-out backwards; }
+.cp-page { position: absolute; inset: 0; pointer-events: none; animation: cp-arrive .42s var(--cp-fluid) .1s backwards; }
+.cp-page > * { pointer-events: auto; }
+/* fresh from signing in: the campus gets to its place first */
+.is-arriving .cp-page { animation-delay: .5s; }
+/* coming from the current look (shell/entrance.js): the campus opens over that page, which shows around its frame.
+   Everything else here waits at the start of its own entrance until the campus stands */
+.cp-app.is-opening { z-index: 20001; background: none; }
+.is-opening::after { content: ''; position: absolute; inset: 0; z-index: 99; } /* a second tap presses nothing */
+.is-opening .cp-canvas { transition: none; }
+.is-entering .cp-page { animation-delay: 0s; }
+.is-entering > :is(.cp-head, .cp-chrome, .cp-bar, .cp-brow, .cp-foot) { animation: cp-appear .36s ease .1s backwards; } /* the frame gets up there last */
+[data-opening] :is(*, *::before, *::after) { animation-play-state: paused !important; }
+.cp-page.is-leaving { animation: cp-leave .13s ease-out forwards; }
+.cp-page.is-leaving > * { pointer-events: none; }
+@keyframes cp-arrive { from { opacity: 0; transform: translateY(10px); } }
+@keyframes cp-leave { to { opacity: 0; } }
+.cp-stage { flex: none; }
+.cp-stage.is-over { cursor: pointer; }
+.cp-app .is-busy > *:not(.cp-stage):not(.cp-stale) { opacity: .5; filter: saturate(.3); }
+.cp-app :is(.cp-body, .cp-tablewrap, .cp-pair, .cp-split) > * { transition: opacity .48s ease, filter .48s ease; }
+.cp-app :is(.cp-body, .cp-tablewrap, .cp-pair, .cp-split) > .cp-fold { transition: grid-template-rows .4s var(--cp-drawer), opacity .48s ease, filter .48s ease; }
+
+/* ---- buttons ---- */
+.cp-button { display: grid; place-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--cp-card); box-shadow: inset 0 0 0 1px var(--cp-edge); font-size: 16px; font-weight: 600; white-space: nowrap; transition: transform .16s ease-out, background-color .25s ease, color .25s ease, opacity .2s ease; }
+.cp-app .cp-button { text-align: center; }
+.cp-button:active:not(:disabled) { transform: scale(.97); }
+.cp-button:disabled { opacity: .45; }
+.cp-app .cp-button.is-main { background: var(--cp-blue); box-shadow: none; color: #03102b; }
+.cp-app .cp-button[aria-pressed=true] { background: var(--cp-try); box-shadow: inset 0 0 0 1px var(--cp-try-edge); color: #dbe8ff; }
+.cp-app .cp-button[aria-pressed=true]:focus-visible { outline: 2px solid var(--cp-link); outline-offset: 2px; }
+.cp-app a.cp-button, .cp-button.is-big { min-height: 52px; border-radius: 14px; font-size: 17px; }
+.cp-link { color: var(--cp-link); font-size: 16px; font-weight: 500; white-space: nowrap; transition: opacity .2s ease; }
+.cp-link:disabled { opacity: 0; pointer-events: none; }
+.cp-line { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.cp-fit { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-title { font-weight: 600; letter-spacing: -.018em; }
+.cp-note { font-size: 16px; line-height: 1.45; color: var(--cp-soft); }
+.cp-note.is-small { font-size: 14px; }
+.cp-note.is-wrong { font-size: 14px; color: var(--cp-risk); } /* the figure above leaves something out */
+.cp-note + .cp-marklist, .cp-estimate + .cp-note { margin-top: 14px; }
+.cp-sum + .cp-marks { margin-top: 14px; }
+.cp-stale-fold { flex: none; }
+.cp-stale { padding: 6px 0; font-size: 14px; line-height: 1.4; color: var(--cp-risk); }
+
+.cp-segmented { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; padding: 2px; border-radius: 10px; background: #111927; box-shadow: inset 0 0 0 1px var(--cp-line); }
+.cp-segmented i { position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 8px; background: #26334c; transform: translateX(calc(100% * var(--at))); transition: transform .34s var(--cp-drawer), opacity .2s ease; }
+.cp-segmented i.is-none { opacity: 0; }
+.cp-app .cp-segmented button { position: relative; height: 38px; padding: 0 13px; border-radius: 8px; font-size: 15px; font-weight: 500; text-align: center; color: var(--cp-soft); transition: color .25s ease; }
+.cp-app .cp-segmented button[aria-pressed=true] { color: var(--cp-ink); }
+.cp-segmented.is-wide button { flex: 1; text-align: center; }
+/* grading: the picked scale is lit like a picked grade in the estimator, and its shape draws itself */
+.cp-segmented.is-grading { padding: 3px; border-radius: 14px; background: #0d1524; box-shadow: inset 0 0 0 1px var(--cp-edge); }
+.cp-segmented.is-grading i { left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 11px; background: #dbe8ff; }
+.cp-app .cp-segmented.is-grading button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 13px 0 11px; transition: color .18s ease, transform .16s ease-out; }
+.cp-app .cp-segmented.is-grading button:active { transform: scale(.97); }
+.cp-app .cp-segmented.is-grading button[aria-pressed=true] { color: #0a1428; }
+.cp-segmented svg { width: 20px; height: 16px; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cp-segmented [aria-pressed=true] svg { stroke: #1d5fd0; }
+.cp-segmented [aria-pressed=true] svg path { stroke-dasharray: 1; animation: cp-draw .5s cubic-bezier(.4, 0, .2, 1) .08s backwards; }
+@keyframes cp-draw { from { stroke-dashoffset: 1; } }
+
+.cp-counter { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; height: 48px; border-radius: 13px; background: var(--cp-card); box-shadow: inset 0 0 0 1px var(--cp-edge); transition: background-color .25s ease; }
+.cp-counter.is-on { background: var(--cp-try); box-shadow: inset 0 0 0 1px var(--cp-try-edge); }
+.cp-counter button { height: 46px; font-size: 22px; line-height: 1; transition: opacity .2s ease, transform .12s ease-out; touch-action: manipulation; }
+.cp-counter button:active:not(:disabled) { transform: scale(.86); }
+.cp-counter button:disabled { opacity: .3; }
+.cp-counter button:first-child { padding-left: 11px; }
+.cp-app .cp-counter button:last-child { padding-right: 11px; text-align: right; }
+.cp-counter span { position: absolute; left: 50%; top: 50%; translate: -50% -50%; text-align: center; line-height: 1.1; pointer-events: none; }
+.cp-counter small { display: block; font-size: 13px; color: var(--cp-text); }
+.cp-counter output { display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--cp-soft); transition: color .25s ease; }
+.cp-counter.is-on output { color: #fff; }
+
+/* ---- a figure that can be played with ---- */
+.cp-figure { position: relative; display: inline-flex; font-variant-numeric: tabular-nums; white-space: pre; transition: color .3s ease; }
+.cp-figure b { font-weight: 600; }
+.cp-figure.is-inherited b { font-weight: inherit; } /* a figure in a line of text */
+.cp-figure b + b { position: absolute; left: 0; top: 0; }
+/* what a what-if makes of a figure (ui/Becomes.jsx): 72 → 74%. The old one stays and steps back, the new one comes out of it */
+.cp-becomes { position: relative; display: inline-block; flex: none; font-weight: 600; font-variant-numeric: tabular-nums; white-space: pre; }
+.cp-real { transition: color .3s ease; }
+.cp-becomes.is-on > .cp-real { color: var(--cp-dim); }
+.cp-becomes.is-on > .cp-unit { display: none; }
+.cp-to { margin: 0 .34em; font-weight: 500; color: var(--cp-soft); }
+.cp-would > .cp-to, .cp-next { display: inline-block; } /* Becomes.jsx moves them, both ways */
+.cp-would.is-leaving { position: absolute; } /* where it stood */
+/* the % (or the / 40) behind the old figure fades where it stands, and comes back once the new figure has gone */
+.cp-would:not(.is-still, .is-leaving)::before { content: attr(data-unit); position: absolute; color: var(--cp-dim); animation: cp-unit .13s ease-out forwards; }
+.cp-would.is-leaving + .cp-unit { animation: cp-appear .2s ease .15s backwards; }
+@keyframes cp-unit { to { opacity: 0; } }
+/* the same in front of something that has to keep its place (ui/Was.jsx): it hangs out to the left */
+.cp-was { position: absolute; right: calc(100% + 1px); top: 50%; translate: 0 -50%; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--cp-dim); opacity: 0; transform: translateX(12px); transition: opacity .2s ease .03s, transform .26s cubic-bezier(.45, 0, .55, 1); pointer-events: none; }
+.cp-was.is-on { opacity: 1; transform: none; transition: opacity .26s ease .06s, transform .42s var(--cp-fluid) .04s; }
+
+/* ---- anything that folds open ---- */
+.cp-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s var(--cp-drawer); }
+.cp-fold > div { overflow: hidden; opacity: 0; transition: opacity .16s ease; }
+.cp-fold.is-open { grid-template-rows: 1fr; }
+.cp-fold.is-open > div { opacity: 1; transition: opacity .28s ease .14s; }
+/* in a list: a part that opens below a row. What stands under it slides away and back (useFolds.js), so nothing grows here */
+.cp-drawer { display: none; }
+.cp-drawer:is(.is-open, .is-leaving) { display: block; }
+.is-sliding { position: relative; background: var(--cp-under); } /* or the part it covers would show through */
+.cp-app [aria-expanded] > svg { width: 18px; height: 18px; stroke: var(--cp-dim); stroke-width: 2; transition: transform .35s var(--cp-drawer); }
+.cp-app [aria-expanded=true] > svg { transform: rotate(180deg); }
+
+/* ---- a day's classes ---- */
+.cp-row { position: relative; display: grid; grid-template-columns: 58px 1fr auto; align-items: center; min-height: 62px; border-top: 1px solid var(--cp-line); }
+.cp-when { font-size: 14px; line-height: 1.3; color: var(--cp-soft); font-variant-numeric: tabular-nums; }
+.cp-when b { display: block; font-size: 17px; font-weight: 600; color: var(--cp-ink); }
+.cp-what { padding-right: 8px; }
+.cp-what > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-what > b { font-size: 17px; line-height: 1.25; font-weight: 600; }
+.cp-what > span { display: flex; align-items: baseline; gap: .28em; font-size: 15px; line-height: 1.35; color: var(--cp-text); font-variant-numeric: tabular-nums; }
+.cp-what > span > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.cp-what em { font-weight: 600; }
+.cp-row .cp-button { width: 72px; padding: 0; }
+.cp-row.is-over :is(.cp-when, .cp-what) { opacity: .5; }
+/* no button for a class that's over or running, only the word */
+.cp-app .cp-row:is(.is-over, .is-now) .cp-button { background: none; box-shadow: none; outline: none; opacity: 1; color: var(--cp-soft); font-weight: 400; text-align: right; place-items: center end; }
+.cp-app .cp-row.is-now .cp-button { color: var(--cp-link); font-weight: 600; }
+.cp-row.is-off .cp-what > b { text-decoration: line-through; text-decoration-color: var(--cp-dash); text-decoration-thickness: 1.5px; }
+.cp-free { padding: 5px 0 6px 58px; border-top: 1px solid var(--cp-line); font-size: 14px; line-height: 1.35; color: var(--cp-soft); }
+.cp-free.is-rest { display: flex; justify-content: space-between; align-items: center; padding-block: 0; }
+.cp-free .cp-link { min-height: 44px; font-size: 15px; }
+/* the classes somebody came here for, lit once (ui/usePointOut.js) */
+.cp-pointed { position: absolute; inset: 3px -10px 2px; border-radius: 12px; background: rgb(163 203 252 / .2); pointer-events: none; }
+.cp-cell > .cp-pointed { inset: 0; border-radius: inherit; }
+.cp-rows { animation: cp-day .34s var(--cp-fluid) backwards; }
+@keyframes cp-day { from { opacity: 0; transform: translateY(6px); } }
+
+/* ---- the week ---- */
+.cp-week { --cp-break: 7px; --cp-dayhead: 36px; position: relative; display: grid; }
+/* Days after the open one are pushed aside. A cell is as wide as an open one, seen through a window that slides
+   over it. Only transforms move while a day opens (WeekGrid.jsx), so nothing is laid out again */
+.cp-week > [data-col] { transform: translateX(calc(var(--aside) * var(--cp-spread))); }
+.cp-clip { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--cp-open) - 4px); border-radius: 9px; overflow: hidden; pointer-events: none; transform: translateX(calc(-1 * var(--cp-spread))); }
+.cp-clip > * { position: absolute; inset: 0; border-radius: 9px; pointer-events: auto; transform: translateX(var(--cp-spread)); }
+.is-open > .cp-clip, .is-open > .cp-clip > * { transform: none; }
+.cp-ring { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; border-radius: 9px; box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; pointer-events: none; }
+.is-open > .cp-ring { width: calc(var(--cp-open) - 4px); }
+/* the light behind the open day slides along with it */
+.cp-opened { position: absolute; left: var(--cp-timewidth, 37px); top: 0; bottom: -2px; width: var(--cp-open); border-radius: 12px; background: #0d1526; transform: translateX(calc(var(--open) * var(--cp-slim))); }
+.cp-dayname { position: relative; min-width: 0; margin: 2px 2px 5px; font-size: 15px; font-weight: 600; color: var(--cp-soft); transition: color .2s ease; }
+.cp-dayname .cp-clip > i { transition: background-color .2s ease; }
+.cp-dayword { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.cp-dayname.is-open .cp-dayword { transform: translateX(calc(var(--cp-spread) / 2)); }
+.cp-app .cp-dayname { text-align: center; }
+/* a day with a bunk in it: filled like a course's name under its building. Only ever one box: where the day has one
+   of its own (open in the row of days, today above the week) that one is lit instead.
+   Phone only: a desktop shows the whole week and its bunked classes at once */
+.cp-daylit { position: relative; z-index: 0; display: inline-block; line-height: 1.2; transition: color .2s ease; }
+.is-phone .cp-daylit::before { content: ''; position: absolute; z-index: -1; inset: -3px -7px; border-radius: 8px; background: var(--cp-try); opacity: 0; transition: opacity .2s ease; }
+.is-phone .is-tried .cp-daylit { color: #fff; }
+.is-phone .is-tried:not([aria-current], .is-today.cp-dayname) .cp-daylit::before { opacity: 1; }
+.is-phone .cp-dayname.is-today .cp-clip > i { background: var(--cp-day); }
+.is-phone .cp-dayname.is-today.is-tried .cp-clip > i { background: var(--cp-try); }
+.is-phone .cp-week.is-tight .cp-dayname { font-size: 13px; } /* six days: lit names side by side must not touch */
+.is-phone .cp-week.is-tight .cp-daylit::before { inset-inline: -2px; border-radius: 6px; }
+.cp-dayname.is-open { color: #fff; }
+.cp-dayname.is-today { color: #fff; }
+.cp-dayname.is-today .cp-clip > i { background: #22304d; }
+.cp-dayname[aria-pressed=true] { color: #fff; }
+.cp-dayname .cp-ring { box-shadow: 0 0 0 2px var(--cp-link); }
+.cp-time { padding: 4px 6px 0 0; font-size: 12px; line-height: 1.1; text-align: right; color: var(--cp-soft); font-variant-numeric: tabular-nums; }
+.cp-slot { position: relative; min-width: 0; margin: 2px; }
+.cp-slot .cp-clip > i { background: #0a0f19; }
+/* a cell has two versions of itself, slim and full. As its day opens the percentage travels from one to the other,
+   and the words change places around it, from the top of the day down */
+.cp-class { --c: var(--cp-none); position: relative; min-width: 0; --shut: var(--cp-cell-none); --lit: var(--cp-cell-none-open); margin: 2px; border-radius: 9px; transition: scale .16s ease-out; }
+/* the colour of an open day lies over the quiet one and only fades */
+.cp-cell { background: var(--shut); }
+.cp-cell::before { content: ''; position: absolute; inset: 0; background: var(--lit); opacity: 0; transition: opacity .3s ease; }
+.cp-class.is-open .cp-cell::before { opacity: 1; }
+.cp-class.is-safe { --c: var(--cp-safe); }
+.cp-class:is(.is-safe, .is-unknown) { --shut: var(--cp-cell-safe); --lit: var(--cp-cell-safe-open); }
+.cp-class.is-last { --c: var(--cp-last); --shut: var(--cp-cell-last); --lit: var(--cp-cell-last-open); }
+.cp-class.is-risk { --c: var(--cp-risk); --shut: var(--cp-cell-risk); --lit: var(--cp-cell-risk-open); }
+.cp-cell-slim, .cp-cell-full { position: absolute; top: 0; bottom: 0; left: 0; display: flex; flex-direction: column; justify-content: center; color: #e8eef8; pointer-events: none; }
+.cp-class.is-none :is(.cp-cell-slim, .cp-cell-full) { color: var(--cp-soft); }
+.cp-cell-slim { width: calc(var(--cp-slim) - 4px); padding: 2px; align-items: center; text-align: center; font-size: 11.5px; line-height: 1.1; font-weight: 600; }
+.cp-cell-slim > * { flex: none; } /* a name too tall must overflow, so a shorter one is picked */
+.cp-cell-slim b { max-width: 100%; font-weight: 600; transition: opacity .2s ease .2s; }
+.cp-cell-slim small { margin-top: 2px; font-size: 11.5px; line-height: 1.1; font-weight: 700; color: var(--c); font-variant-numeric: tabular-nums; transition: opacity 0s linear .44s; }
+.cp-cell-full { width: calc(var(--cp-open) - 4px); padding: 3px 9px; text-align: left; font-size: 14px; line-height: 1.18; }
+.cp-cell-full > :is(b, i, em) { opacity: 0; transform: translateX(-10px); transition: opacity .09s ease, transform .2s ease; }
+.cp-cell-full > b { margin-bottom: -3px; padding: 0 36px 3px 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-cell-full > i { margin-top: 1px; font-size: 12.5px; color: var(--cp-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cp-cell-full > em { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--c); white-space: nowrap; }
+.cp-cell-full small { position: absolute; right: 8px; top: 50%; margin-top: -10px; font-size: 15.5px; line-height: 20px; font-weight: 700; opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)) scale(.74); transition: transform .44s var(--cp-drawer), opacity 0s linear .44s; }
+.cp-class.is-long .cp-cell-full { justify-content: flex-start; padding-top: 8px; }
+.cp-class.is-long .cp-cell-full small { top: 7px; margin-top: 0; }
+.cp-class.is-open .cp-cell-slim > :is(b, small) { opacity: 0; transition: opacity .07s ease; }
+.cp-class.is-open .cp-cell-slim small { transition-duration: 0s; }
+.cp-class.is-open .cp-cell-full > :is(b, i, em) { opacity: 1; transform: none; transition: opacity .26s ease calc(.09s + var(--p) * .018s), transform .46s var(--cp-fluid) calc(.06s + var(--p) * .018s); }
+.cp-class.is-open .cp-cell-full small { opacity: 1; transform: none; transition: transform .44s var(--cp-drawer), opacity 0s; }
+.cp-week.is-low .cp-class:not(.is-long) .cp-cell-full > i { display: none; }
+.cp-week.is-tight .cp-cell-slim, .cp-week.is-tight .cp-cell-slim small { padding-inline: 0; font-size: 10.5px; }
+.cp-week.is-tight .cp-cell-full { padding-inline: 7px; }
+.cp-week.is-tight .cp-cell-full > i { font-size: 11.5px; }
+.cp-week.is-tight .cp-cell-full small { right: 6px; font-size: 14.5px; }
+.cp-class.is-over :is(.cp-cell-slim, .cp-cell-full) { opacity: .5; }
+.cp-class:active { scale: .97; }
+.cp-class.is-open { transform-origin: calc(var(--cp-open) / 2) 50%; }
+.cp-class[aria-current] { z-index: 1; }
+/* its building is pointed at */
+.cp-class.is-lit .cp-cell::before { opacity: 1; transition-duration: .12s; }
+.cp-class.is-off { --shut: #070b13; --lit: #070b13; }
+.cp-class.is-off :is(.cp-cell-slim, .cp-cell-full)::after { content: ''; position: absolute; inset: 1px; border: 1px solid var(--cp-try-edge); border-radius: 8px; opacity: 0; transition: opacity .16s ease; }
+.cp-class.is-off:not(.is-open) .cp-cell-slim::after, .cp-class.is-off.is-open .cp-cell-full::after { opacity: 1; transition: opacity .2s ease .2s; }
+.cp-class.is-off :is(.cp-cell-slim, .cp-cell-full) > b { text-decoration: line-through; text-decoration-color: var(--cp-dash); }
+/* where we are: a pin on the edge of today */
+.cp-nowmark { position: relative; z-index: 2; align-self: start; height: 2px; width: 10px; margin-left: -1px; top: calc(var(--at) * 100%); background: #fff; pointer-events: none; }
+.cp-nowmark::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+/* what the panel says about the picked class */
+.cp-said { display: block; animation: cp-said .26s var(--cp-fluid); }
+@keyframes cp-said { from { opacity: 0; transform: translateY(5px); } }
+
+/* ---- marks ---- */
+.cp-parts { display: flex; flex-wrap: wrap; gap: 1px 14px; font-size: 14px; line-height: 1.45; color: var(--cp-soft); font-variant-numeric: tabular-nums; }
+.cp-parts > span { white-space: nowrap; }
+.cp-parts i { margin-right: 3px; }
+.cp-parts b { font-size: 15px; font-weight: 600; color: #e6edf8; }
+.cp-parts b.is-due { font-weight: 400; color: var(--cp-soft); }
+.cp-parts .is-trying b { margin: 0 -4px 0 1px; padding: 1px 5px; border-radius: 6px; background: var(--cp-try); }
+.cp-result { font-size: 23px; line-height: 1.05; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; transition: color .3s ease; }
+.cp-result i { margin-left: 1px; font-size: 15px; font-weight: 400; color: var(--cp-soft); }
+.cp-result small { display: block; font-size: 14px; line-height: 1.3; font-weight: 400; color: var(--cp-soft); }
+
+.cp-sum { display: flex; align-items: flex-end; gap: 22px; }
+.cp-total small { display: block; margin-bottom: 3px; font-size: 15px; line-height: 1.25; font-weight: 600; white-space: nowrap; }
+.cp-total b { display: block; height: 36px; font-size: 36px; line-height: 36px; font-weight: 600; letter-spacing: -.03em; white-space: nowrap; font-variant-numeric: tabular-nums; transition: color .3s ease; }
+.cp-total b i { font-size: 19px; font-weight: 400; letter-spacing: 0; color: var(--cp-soft); }
+.cp-total b .cp-to { font-size: .62em; font-weight: 500; }
+.cp-total .cp-would::before { font-size: 19px; font-weight: 400; letter-spacing: 0; }
+.cp-total.is-small small { font-weight: 400; color: var(--cp-text); }
+.cp-total.is-small b { height: 36px; font-size: 23px; line-height: 42px; color: var(--cp-text); }
+.cp-total.is-small b i { font-size: 16px; }
+/* no room for it while a what-if is written out: it slides aside and fades */
+.cp-sum > .is-small { transition: opacity .22s ease .1s; }
+/* a sum alone has nothing beside it that could: what it was gets smaller */
+.cp-sum.is-full:not(:has(> .is-small)) .is-on > .cp-real { font-size: .66em; }
+.cp-sum.is-full > .is-small { width: 0; margin-left: -22px; opacity: 0; pointer-events: none; transition: opacity .13s ease; }
+.cp-sum p { flex: 1; align-self: center; font-size: 15px; line-height: 1.3; color: var(--cp-text); text-wrap: balance; }
+.cp-sum .cp-link { margin-left: auto; height: 36px; }
+.cp-goal { display: block; width: 100%; min-height: 44px; border-radius: 12px; background: #14213b; box-shadow: inset 0 0 0 1px #34507f; font-size: 16px; font-weight: 500; transition: transform .16s ease-out, opacity .2s ease; }
+.cp-app .cp-goal { text-align: center; }
+.cp-goal:active { transform: scale(.98); }
+.cp-goal:disabled { opacity: 0; pointer-events: none; }
+.cp-marks { --row: 50px; display: grid; grid-template-columns: minmax(0, 1fr) auto max-content; gap: 0 11px; align-content: start; }
+.cp-mark { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; height: var(--row); overflow: clip; border-top: 1px solid var(--cp-line); font-variant-numeric: tabular-nums; }
+.cp-mark > :is(b, .cp-was) { grid-area: 1 / 1; }
+.cp-mark > :is(.cp-step, output) { grid-area: 1 / 2; }
+.cp-mark > i { grid-area: 1 / 3; }
+/* what the mark was stands at the end of its name's place, right before the box */
+.cp-mark > .cp-was { position: static; justify-self: end; translate: none; margin-right: -5px; font-size: 16px; }
+.cp-mark > b { font-size: 16px; font-weight: 500; color: var(--cp-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .2s ease; }
+.cp-mark.is-picked > b { color: #fff; }
+.cp-mark > i { min-width: 32px; font-size: 15px; color: var(--cp-soft); white-space: nowrap; }
+.cp-mark > output { font-size: 17px; font-weight: 600; text-align: right; }
+.cp-step { display: grid; grid-template-columns: 48px 60px 48px; align-items: center; height: calc(var(--row) - 8px); border-radius: 13px; background: var(--cp-card); box-shadow: inset 0 0 0 1px var(--cp-edge); transition: background-color .2s ease, box-shadow .2s ease; }
+.cp-app .cp-step button { height: 100%; font-size: 22px; line-height: 1; text-align: center; transition: opacity .2s ease, transform .12s ease-out; }
+.cp-step button:active:not(:disabled) { transform: scale(.82); }
+.cp-step button:disabled { opacity: .3; }
+.cp-app .cp-step input { width: 100%; height: 100%; text-align: center; font-size: 18px; font-weight: 600; outline: none; }
+.cp-step input::placeholder { color: inherit; opacity: .56; }
+/* being typed in */
+.cp-step:has(input:focus) { box-shadow: inset 0 0 0 1.5px var(--cp-link); }
+/* no mark yet: an empty place for one. Tried out: lit */
+.is-due > .cp-step { background: none; }
+.is-trying > .cp-step { background: var(--cp-try); }
+.is-trying > .cp-step:not(:has(input:focus)) { box-shadow: inset 0 0 0 1px var(--cp-try-edge); }
+
+/* ---- CGPA ---- */
+.cp-cgpa > div > small { display: block; font-size: 17px; line-height: 1.2; font-weight: 600; }
+.cp-cgpa > div > .cp-figure b { display: block; font-weight: 600; line-height: 1; letter-spacing: -.045em; }
+.cp-cgpa > span { font-size: 15px; line-height: 1.35; color: var(--cp-soft); font-variant-numeric: tabular-nums; }
+.cp-ask { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; padding: 12px 14px; border-radius: 14px; background: #14213b; box-shadow: inset 0 0 0 1px #34507f; }
+.cp-ask p { font-size: 16px; font-weight: 500; line-height: 1.3; }
+.cp-ask .cp-segmented i { display: none; }
+.cp-ask .cp-segmented { gap: 8px; padding: 0; background: none; box-shadow: none; }
+.cp-app .cp-ask .cp-segmented button[aria-pressed=true] { background: #dbe8ff; color: #0a1428; }
+.cp-app .cp-ask .cp-segmented button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px 0 11px; border-radius: 10px; background: #1c2942; box-shadow: inset 0 0 0 1px var(--cp-edge); color: var(--cp-ink); }
+.cp-ask small { display: block; font-size: 14px; font-weight: 400; color: var(--cp-soft); }
+.cp-sem-head, .cp-sem { display: grid; grid-template-columns: 1fr 52px 52px 18px; gap: 0 8px; align-items: center; }
+.cp-sem-head { padding: 14px 0 7px; font-size: 14px; color: var(--cp-soft); }
+.cp-sem-head h2 { font-size: 16px; font-weight: 500; color: var(--cp-soft); }
+.cp-sem-head span { text-align: right; }
+.cp-sem { width: 100%; min-height: 52px; border-top: 1px solid var(--cp-line); }
+.cp-sem b { font-size: 17px; font-weight: 600; }
+.cp-sem small { margin-left: 10px; font-size: 14px; color: var(--cp-soft); }
+.cp-sem em { font-size: 17px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.cp-sem em + em { color: var(--cp-safe); }
+.cp-subject { display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: center; width: 100%; min-height: 54px; padding: 6px 26px 6px 0; border-top: 1px solid var(--cp-line); font-size: 16px; line-height: 1.25; font-weight: 500; transition: opacity .25s ease; }
+.cp-subject small { display: block; font-size: 14px; line-height: 1.35; font-weight: 400; color: var(--cp-soft); }
+.cp-subject > span:last-child { font-weight: 600; }
+.cp-subject i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; box-shadow: inset 0 0 0 1.6px #51648a; transition: background-color .2s ease, box-shadow .2s ease; }
+.cp-subject svg { width: 15px; height: 15px; stroke: #0a1428; stroke-width: 3; opacity: 0; transform: scale(.7); transition: opacity .15s ease, transform .24s var(--cp-fluid); }
+.cp-subject[aria-checked=true] i { background: #dbe8ff; box-shadow: none; }
+.cp-subject[aria-checked=true] svg { opacity: 1; transform: none; }
+.cp-subject[aria-checked=false] { opacity: .5; }
+
+.cp-change { margin-left: 6px; font-size: 15px; font-weight: 500; letter-spacing: 0; }
+.cp-change.is-up { color: var(--cp-good); }
+.cp-change.is-down { color: var(--cp-risk); }
+.cp-result-pair { display: flex; gap: 28px; font-weight: 400; letter-spacing: 0; }
+.cp-result-pair small { display: block; font-size: 14px; line-height: 1.3; color: var(--cp-soft); }
+.cp-result-pair b { display: block; font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cp-result-pair > span + span b { color: var(--cp-text); }
+.cp-result-pair .cp-figure b { font-weight: 600; }
+.cp-result-pair .cp-change { vertical-align: 5px; }
+/* what is set · ⇄ · what comes of it, under a head like the one of the grades */
+.cp-target { --row: 56px; position: relative; isolation: isolate; padding-bottom: 15px; border-top: 1px solid var(--cp-line); }
+.cp-target-head { display: flex; justify-content: space-between; align-items: center; height: 44px; }
+.cp-target-head label { font-size: 16px; font-weight: 500; color: var(--cp-soft); white-space: nowrap; }
+.cp-target-row { display: grid; grid-template-columns: auto 1fr 124px; align-items: center; } /* the answer's place never changes its width, or ⇄ would move */
+.cp-target .cp-step { grid-template-columns: 46px 66px 46px; }
+.cp-target :is(.cp-step, .cp-link) { transition-duration: .4s; } /* they change with the words, not before them */
+.cp-turn { position: relative; z-index: 1; display: grid; place-items: center; justify-self: center; width: 44px; height: 44px; border-radius: 50%; background: var(--cp-card); box-shadow: inset 0 0 0 1px var(--cp-edge); transition: background-color .2s ease; }
+.cp-turn svg { width: 19px; height: 19px; stroke: var(--cp-link); transition: transform .8s cubic-bezier(.5, .04, .14, 1); } /* as long as passThrough.js takes */
+.cp-turn.is-turned svg { transform: rotate(180deg); }
+.cp-turn:active { background: #22314f; }
+.is-ghost, .is-ghost * { animation: none !important; transition: none !important; } /* the copies in passThrough.js */
+.cp-target-answer { display: flex; flex-direction: column; justify-content: space-between; height: 48px; text-align: right; }
+.cp-target-answer > span, .cp-target-answer > p { font-size: 14px; line-height: 18px; color: var(--cp-soft); white-space: nowrap; }
+.cp-target-answer > p { margin: auto 0; white-space: normal; text-wrap: balance; animation: cp-appear .3s ease-out; }
+.cp-target-answer > div { display: flex; justify-content: flex-end; align-items: baseline; }
+.cp-target-answer .cp-figure b { font-size: 25px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+.cp-target-answer .cp-figure b + b { left: auto; right: 0; }
+.cp-target-answer .cp-change { margin: 0 7px 0 0; }
+.cp-expect-head { display: flex; justify-content: space-between; align-items: center; height: 44px; border-top: 1px solid var(--cp-line); }
+.cp-expect-head h3 { font-size: 16px; font-weight: 500; color: var(--cp-soft); }
+.cp-expect b { display: block; font-size: 16px; line-height: 1.25; font-weight: 600; }
+.cp-expect small { display: block; font-size: 14px; line-height: 1.35; color: var(--cp-soft); }
+.cp-expect { border-top: 1px solid var(--cp-line); }
+.cp-expect.is-out > :first-child { opacity: .5; }
+.cp-grades { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 5px; }
+.cp-grades button { min-height: 46px; border-radius: 11px; background: var(--cp-card); box-shadow: inset 0 0 0 1px var(--cp-edge); transition: background-color .2s ease, color .2s ease, transform .12s ease-out; }
+.cp-app .cp-grades button { text-align: center; }
+.cp-grades button:active { transform: scale(.93); }
+.cp-app .cp-grades button[aria-pressed=true] { background: #dbe8ff; box-shadow: none; color: #0a1428; }
+.cp-grades button[aria-pressed=true] small { color: #33456a; }
+.cp-grades small { font-size: 12px; }
+
+/* ---- profile settings ---- */
+.cp-setting { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; min-height: 50px; padding: 7px 0; border-top: 1px solid var(--cp-line); font-size: 17px; line-height: 1.3; font-weight: 500; transition: color .2s ease; }
+.cp-setting small { display: block; font-size: 14px; line-height: 1.3; font-weight: 400; color: var(--cp-soft); }
+.cp-setting > svg { width: 18px; height: 18px; stroke: var(--cp-dim); }
+.cp-setting.is-out { color: var(--cp-risk); }
+.cp-switch { position: relative; flex: none; width: 46px; height: 28px; border-radius: 14px; background: #2a3650; transition: background-color .25s ease; }
+.cp-switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .3s var(--cp-drawer); }
+[aria-checked=true] > .cp-switch { background: var(--cp-blue); }
+[aria-checked=true] > .cp-switch.is-fast { background: var(--cp-fast); }
+[aria-checked=true] > .cp-switch::after { transform: translateX(18px); }
+
+/* ---- sheets, dialogs, messages ---- */
+.cp-scrim { position: absolute; inset: 0; z-index: 10; background: #000; opacity: 0; pointer-events: none; }
+.cp-scrim.is-open { pointer-events: auto; }
+/* a browser's own bar doesn't darken with the page (ui/Bars.jsx), so there the dark begins below it */
+.has-bars :is(.cp-scrim, .lk-scrim) { -webkit-mask-image: linear-gradient(transparent, #000 112px); mask-image: linear-gradient(transparent, #000 112px); }
+.cp-sheet { --cp-under: #0f1624; position: absolute; z-index: 11; display: flex; flex-direction: column; background: var(--cp-under); box-shadow: 0 0 0 1px #243049; outline: none; will-change: transform; }
+.cp-sheet h2 { font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -.018em; }
+.cp-sheet h2 .cp-result-pair { margin-top: 14px; }
+.cp-sheet-body { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.cp-sheet-body::-webkit-scrollbar { display: none; }
+.cp-sheet-body > p { margin-bottom: 12px; color: var(--cp-text); }
+.cp-sheet-body > .cp-segmented { width: max-content; }
+.cp-app .cp-textarea { display: block; width: 100%; height: 112px; margin: 12px 0; padding: 12px 14px; resize: none; border-radius: 13px; background: #0a101c; box-shadow: inset 0 0 0 1px #243049; font-size: 17px; }
+.cp-textarea::placeholder { color: var(--cp-dim); }
+.cp-sheet-body .is-big { width: 100%; }
+/* about: one building that steps out, two windows standing on three. Something small moves behind each */
+.cp-tower { margin: 70px 0 0; }
+.cp-tower section { position: relative; background: linear-gradient(#1a2741, #142036); animation: cp-rise .6s var(--cp-fluid) .08s backwards; }
+.cp-tower section::before { content: ''; position: absolute; left: -6px; right: -6px; top: -5px; height: 5px; background: #3d5179; }
+.cp-tower section:first-of-type { width: 74%; margin: 0 auto 5px; background: linear-gradient(#223250, #1a2741); animation-delay: 0s; }
+@keyframes cp-rise { from { opacity: 0; transform: translateY(18px); } }
+.cp-tower h3 { margin: 0; padding: 12px 0 10px; font-size: 16px; line-height: 1.3; font-weight: 500; text-align: center; color: #c9d6ec; }
+/* the names of a floor share one row, so the links line up and stay close even when a name takes two lines */
+.cp-tower ul { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-rows: repeat(4, auto); margin: 0; padding: 0; list-style: none; }
+.cp-tower li { grid-row: 1 / -1; min-width: 0; display: grid; grid-template-rows: subgrid; justify-items: center; padding-bottom: 5px; }
+.cp-tower b { display: grid; place-items: end center; padding: 9px 3px 0; font-size: 16px; line-height: 1.15; font-weight: 600; text-align: center; text-wrap: balance; }
+.cp-tower section:last-of-type b { font-size: 15px; }
+.cp-tower .cp-doors { margin-top: -6px; }
+.cp-pane { width: 76px; height: 66px; overflow: hidden; background: #0a1120; stroke: none; }
+.cp-sill { width: 84px; height: 4px; background: #3d5179; }
+.cp-pane > g { animation: cp-appear .5s ease-out calc(.35s + var(--i) * .14s) backwards; }
+.cp-lamp { transform-origin: 38px 0; animation: cp-swing 4.6s ease-in-out infinite; }
+@keyframes cp-swing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+/* one round takes 20 seconds: the lamp, a sweep of headlights, the highway, another sweep */
+.cp-drive { opacity: 0; animation: cp-drive 20s linear -4s infinite; }
+@keyframes cp-drive { 0%, 41% { opacity: 0; } 43.5%, 94% { opacity: 1; } 96.5%, 100% { opacity: 0; } }
+.cp-sweep { opacity: 0; animation: cp-sweep 20s linear -4s infinite; }
+@keyframes cp-sweep { 0%, 40% { opacity: .4; transform: none; } 45% { opacity: .4; transform: translateX(150px); } 45.1%, 92.9% { opacity: 0; transform: none; } 93%, 93.1% { opacity: .4; transform: none; } 98% { opacity: .4; transform: translateX(150px); } 98.1%, 100% { opacity: 0; transform: none; } }
+/* everything on the road grows out of the horizon, slowly far away and fast up close, as it does from a car */
+:is(.cp-rush, .cp-traffic, .cp-boost) { transform-origin: 38px 24px; }
+.cp-rush { animation: cp-rush 2.1s linear calc(var(--n) * -.35s) infinite; }
+@keyframes cp-rush { 0% { transform: scale(0.120); } 10% { transform: scale(0.133); } 20% { transform: scale(0.149); } 30% { transform: scale(0.169); } 40% { transform: scale(0.195); } 50% { transform: scale(0.232); } 60% { transform: scale(0.285); } 70% { transform: scale(0.370); } 80% { transform: scale(0.526); } 90% { transform: scale(0.913); } 100% { transform: scale(3.429); } }
+/* the drive, planned. Someone slower is ahead in the middle: glide out to the left, past them, and glide back in,
+   over two seconds each time. Then the road is open. Two more cars keep to the right */
+.cp-traffic { transform: scale(0); animation: 20s linear -4s infinite; }
+.cp-traffic.is-one { animation-name: cp-one; }
+@keyframes cp-one { 0%, 50.09% { transform: scale(0.000) translateX(0px); } 50.14% { transform: scale(0.100) translateX(0px); } 54.49% { transform: scale(0.125) translateX(0px); } 57.75% { transform: scale(0.154) translateX(0px); } 60.58% { transform: scale(0.192) translateX(0px); } 62.75% { transform: scale(0.238) translateX(0px); } 64.49% { transform: scale(0.294) translateX(0px); } 65.80% { transform: scale(0.357) translateX(0px); } 66.88% { transform: scale(0.435) translateX(0px); } 68.00% { transform: scale(0.560) translateX(0px); } 68.73% { transform: scale(0.690) translateX(0px); } 69.38% { transform: scale(0.870) translateX(0px); } 69.93% { transform: scale(1.111) translateX(0px); } 70.36% { transform: scale(1.429) translateX(0px); } 70.69% { transform: scale(1.818) translateX(0px); } 70.97% { transform: scale(2.381) translateX(0px); } 71.23% { transform: scale(3.333) translateX(0px); } 71.28%, 100% { transform: scale(0.000) translateX(0px); } }
+.cp-traffic.is-two { animation-name: cp-two; }
+@keyframes cp-two { 0%, 40.09% { transform: scale(0.000) translateX(48px); } 40.14% { transform: scale(0.100) translateX(48px); } 44.49% { transform: scale(0.125) translateX(48px); } 47.75% { transform: scale(0.154) translateX(48px); } 50.58% { transform: scale(0.192) translateX(48px); } 52.75% { transform: scale(0.238) translateX(48px); } 54.49% { transform: scale(0.294) translateX(48px); } 55.80% { transform: scale(0.357) translateX(48px); } 56.88% { transform: scale(0.435) translateX(48px); } 58.00% { transform: scale(0.560) translateX(48px); } 58.73% { transform: scale(0.690) translateX(48px); } 59.38% { transform: scale(0.870) translateX(48px); } 59.93% { transform: scale(1.111) translateX(48px); } 60.36% { transform: scale(1.429) translateX(48px); } 60.69% { transform: scale(1.818) translateX(48px); } 60.97% { transform: scale(2.381) translateX(48px); } 61.23% { transform: scale(3.333) translateX(48px); } 61.28%, 100% { transform: scale(0.000) translateX(48px); } }
+.cp-traffic.is-three { animation-name: cp-three; }
+@keyframes cp-three { 0%, 61.09% { transform: scale(0.000) translateX(48px); } 61.14% { transform: scale(0.100) translateX(48px); } 65.49% { transform: scale(0.125) translateX(48px); } 68.75% { transform: scale(0.154) translateX(48px); } 71.58% { transform: scale(0.192) translateX(48px); } 73.75% { transform: scale(0.238) translateX(48px); } 75.49% { transform: scale(0.294) translateX(48px); } 76.80% { transform: scale(0.357) translateX(48px); } 77.88% { transform: scale(0.435) translateX(48px); } 79.00% { transform: scale(0.560) translateX(48px); } 79.73% { transform: scale(0.690) translateX(48px); } 80.38% { transform: scale(0.870) translateX(48px); } 80.93% { transform: scale(1.111) translateX(48px); } 81.36% { transform: scale(1.429) translateX(48px); } 81.69% { transform: scale(1.818) translateX(48px); } 81.97% { transform: scale(2.381) translateX(48px); } 82.23% { transform: scale(3.333) translateX(48px); } 82.28%, 100% { transform: scale(0.000) translateX(48px); } }
+.cp-boost { animation: cp-boost 20s -4s infinite; }
+@keyframes cp-boost { 0%, 43.50% { transform: scale(2.4); animation-timing-function: cubic-bezier(.16, 1, .3, 1); } 55.00%, 84.00% { transform: scale(.6); animation-timing-function: cubic-bezier(.55, 0, .8, .4); } 93.50%, 100% { transform: scale(.02); } }
+.cp-weave { animation: cp-weave 20s -4s infinite; }
+@keyframes cp-weave { 0%, 51.00% { transform: none; animation-timing-function: cubic-bezier(.45, .05, .55, .95); } 62.50%, 72.50% { transform: translateX(-46px); animation-timing-function: cubic-bezier(.45, .05, .55, .95); } 84.00%, 100% { transform: none; } }
+/* it barely leans: a touch into the move, and level again well before the end */
+.cp-lean { transform-origin: 38px 58px; animation: cp-lean 20s ease-in-out -4s infinite; }
+@keyframes cp-lean { 0%, 51.00% { transform: none; } 55.60% { transform: rotate(-.9deg); } 61.92%, 72.50% { transform: none; } 77.10% { transform: rotate(.9deg); } 83.42%, 100% { transform: none; } }
+.cp-graph { transform-box: fill-box; transform-origin: 50% 100%; animation: cp-graph 3.2s ease-in-out calc(var(--n) * -.7s) infinite; }
+@keyframes cp-graph { 50% { transform: scaleY(.45); } }
+.cp-leaf { transform-box: view-box; transform-origin: 38px 46px; animation: cp-leaf 4.2s ease-in-out calc(var(--n) * -1.1s) infinite; }
+@keyframes cp-leaf { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+.cp-steam { fill: none; stroke: #e6eeff; stroke-width: 1.8; stroke-linecap: round; animation: cp-steam 3s linear calc(var(--n) * -1s) infinite; }
+@keyframes cp-steam { 0% { opacity: 0; transform: translateY(5px); } 35% { opacity: .75; } 100% { opacity: 0; transform: translateY(-7px); } }
+.cp-blinds { transform: translateY(-36px); animation: cp-blinds 9s cubic-bezier(.45, 0, .2, 1) infinite; }
+@keyframes cp-blinds { 0%, 30%, 100% { transform: translateY(-36px); } 45%, 80% { transform: none; } }
+.cp-tower.is-calm * { animation: none !important; }
+/* the cat is drawn by RoofCat.jsx */
+.cp-cat .is-body, .cp-cat .is-smear { fill: #41567f; }
+.cp-cat .is-smear { opacity: 0; }
+.cp-cat ellipse { fill: #dbe8ff; }
+.cp-cat ellipse.is-dark { fill: #0f1a30; }
+.cp-cat .is-face { fill: #dbe8ff; opacity: 0; }
+.cp-roof { position: absolute; left: -8px; right: -8px; bottom: calc(100% + 5px); height: 59px; pointer-events: none; }
+.cp-roof > svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; overflow: visible; }
+.cp-roof .is-chimney { position: absolute; left: 34px; bottom: 0; width: 24px; height: 14px; background: #2b3d5e; }
+.cp-roof .is-chimney::before { content: ''; position: absolute; left: -2px; right: -2px; top: 0; height: 3px; background: #3d5179; }
+.cp-puff { position: absolute; left: 7px; bottom: 13px; width: 11px; height: 11px; border-radius: 50%; background: #8ea3c6; opacity: 0; animation: cp-puff 5.4s linear calc(var(--i) * 1.8s) infinite; }
+@keyframes cp-puff { 0% { opacity: 0; transform: scale(.45); } 18% { opacity: .34; } 100% { opacity: 0; transform: translate(26px, -34px) scale(1.7); } }
+.cp-star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #dbe8ff; opacity: .75; animation: cp-star 3.8s ease-in-out calc(var(--i) * -.9s) infinite; }
+@keyframes cp-star { 50% { opacity: .2; } }
+.cp-cat { position: absolute; right: 40px; bottom: 0; width: 34px; height: 30px; overflow: visible; fill: #41567f; stroke: none; }
+.cp-doors { display: flex; }
+.cp-doors a { display: grid; place-items: center; width: 33px; height: 44px; border-radius: 10px; color: #c6d6f2; transition: color .15s ease, transform .16s ease-out; }
+.cp-doors a:active { transform: scale(.9); }
+.cp-doors svg { width: 20px; height: 20px; stroke-width: 1.8; }
+.cp-sheet-body .cp-actions { margin-top: 18px; }
+.cp-steps li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; padding: 11px 0; }
+.cp-steps li + li { border-top: 1px solid #1f2a40; }
+.cp-steps i { display: grid; place-items: center; height: 44px; border-radius: 12px; background: var(--cp-card); box-shadow: inset 0 0 0 1px var(--cp-edge); font-size: 15px; font-weight: 600; color: #dbe8ff; }
+.cp-steps .is-icon { overflow: hidden; box-shadow: none; }
+.cp-steps img { display: block; width: 100%; height: 100%; }
+.cp-steps svg { width: 21px; height: 21px; stroke-width: 1.9; }
+.cp-steps span { font-size: 17px; line-height: 1.35; }
+.cp-steps b { font-weight: 600; }
+.cp-steps small { display: block; font-size: 14px; line-height: 1.35; color: var(--cp-soft); }
+.cp-toast { position: absolute; z-index: 12; padding: 13px 16px; border-radius: 15px; background: #dbe8ff; color: #0a1428; font-size: 16px; line-height: 1.35; font-weight: 500; opacity: 0; transform: translateY(14px); pointer-events: none; transition: opacity .16s ease, transform .16s ease; }
+.cp-toast.is-on { opacity: 1; transform: none; transition: opacity .28s ease, transform .4s var(--cp-fluid); }
+.cp-toast.is-top { transform: translateY(-8px) scale(.97); transform-origin: calc(100% - 60px) 0; }
+.cp-toast.is-top.is-on { transform: none; }
+/* a word or two about the tap just made: brief, but it eases in and out, and is one size whatever it says */
+.cp-app .cp-toast.is-top.is-brief { width: calc(6.15em + 28px); padding: 9px 14px; border-radius: 13px; font-size: 15px; white-space: nowrap; transition: opacity .32s ease-in-out, transform .36s ease-in-out; }
+.cp-app .cp-toast.is-top.is-brief.is-on { transition: opacity .24s ease-out, transform .42s var(--cp-fluid); }
+.cp-tips { position: absolute; inset: 0; z-index: 9; overflow: clip; animation: cp-appear .35s ease-out .9s backwards; }
+.cp-light { position: absolute; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .62); transition: left .4s var(--cp-fluid), top .4s var(--cp-fluid), width .4s var(--cp-fluid), height .4s var(--cp-fluid), border-radius .4s ease; }
+.cp-tip { position: absolute; padding: 15px 16px 13px; border-radius: 16px; background: #dbe8ff; color: #0a1428; animation: cp-arrive .4s var(--cp-fluid) .9s backwards; transition: left .4s var(--cp-fluid), top .4s var(--cp-fluid); }
+.cp-tip::before { content: ''; position: absolute; left: var(--arrow); top: -6px; width: 14px; height: 14px; border-radius: 3px 0 0; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.cp-tip p { font-size: 16.5px; line-height: 1.35; font-weight: 500; }
+.cp-tip div { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.cp-tip span { flex: 1; font-size: 14px; color: #40516f; }
+.cp-app .cp-tip .cp-link { height: 44px; color: #1d4f9e; }
+.cp-app .cp-tip .cp-button { min-width: 84px; }
+.cp-tip p { animation: cp-appear .3s ease-out; }
+.cp-tips.is-leaving { opacity: 0; animation: none; pointer-events: none; transition: opacity .2s ease; }
+@keyframes cp-appear { from { opacity: 0; } }
+
+/* ---- nothing to show yet ---- */
+.cp-waiting { padding: 6px 0; }
+.cp-waiting i { display: block; height: 20px; margin: 21px 0; border-radius: 7px; background: #141d2e; animation: cp-wait 1.5s ease-in-out calc(var(--i) * .12s) infinite; }
+.cp-waiting i:nth-child(odd) { width: 78%; }
+.cp-waiting i:nth-child(even) { width: 56%; }
+.cp-weekwait { display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 1fr; gap: 4px; }
+.cp-weekwait i { border-radius: 9px; background: #0d1524; animation: cp-wait-cell 1.8s ease-in-out calc(var(--i) * .09s) infinite; }
+@keyframes cp-wait-cell { 50% { background: #16203a; } }
+@keyframes cp-wait { 50% { background: #22304a; } }
+.cp-empty { padding: 14px 0; }
+.cp-empty p { margin-bottom: 14px; font-size: 18px; line-height: 1.35; }
+.cp-empty small { display: block; margin-top: 6px; font-size: 15px; line-height: 1.4; color: var(--cp-soft); }
+.cp-empty .cp-button { width: 160px; }
+.cp-paused h2 { margin-bottom: 8px; font-size: 23px; line-height: 1.24; font-weight: 500; letter-spacing: -.014em; text-wrap: balance; }
+.cp-paused p { margin-bottom: 20px; color: var(--cp-soft); }
+.cp-paused .cp-button { width: 100%; }
+
+@media (hover: hover) and (pointer: fine) {
+    .cp-button:hover:not(:disabled):not([aria-pressed=true]):not(.is-main) { background: #22314f; }
+    .cp-app .cp-button.is-main:hover:not(:disabled):not([aria-pressed=true]) { background: #5795f8; }
+    .cp-link:hover, .cp-back:hover, .cp-doors a:hover { color: #fff; }
+    .cp-app .cp-tip .cp-link:hover { color: #0a1428; }
+    .cp-segmented button:hover:not([aria-pressed=true]), .cp-counter button:hover { color: #fff; }
+    .cp-grades button:hover:not([aria-pressed=true]), .cp-turn:hover { background: #22314f; }
+    .cp-setting:hover:is(button, a):not(.is-out) { color: #bcd4ff; }
+    .cp-class:hover:not(.is-off) { filter: brightness(1.08); }
+    .cp-dayname:hover { color: #fff; }
+    .cp-dayname:hover:not([aria-pressed=true]) .cp-clip > i { background: #22314f; }
+    .cp-pill:hover:not(.is-fast) { background: #17223a; }
+    .cp-goal:hover { background: #111b30; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cp-app *, .cp-app *::before, .cp-app *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+    .cp-refresh.is-spinning svg { opacity: .4; }
+    .cp-app .cp-tower * { animation: none !important; }
+}
+@media (prefers-contrast: more) {
+    .cp-app { --cp-soft: #d5deec; --cp-dim: #c0cbdd; --cp-text: #eef3fb; --cp-line: #51648a; --cp-edge: #7f93b8; }
+}

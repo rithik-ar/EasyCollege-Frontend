@@ -1,0 +1,60 @@
+/* Shown over both looks, so it depends on neither */
+.lk-layer { position: fixed; inset: 0; z-index: 20000; display: grid; place-items: end center; font-family: 'Outfit', system-ui, sans-serif; color: #f8fafc; }
+.lk-scrim { position: absolute; inset: 0; background: #000; opacity: 0; }
+.lk-layer.is-leaving { pointer-events: none; }
+.lk-dialog { position: relative; width: 100%; max-width: 480px; max-height: 92dvh; overflow-y: auto; box-sizing: border-box; padding: 24px 24px max(24px, env(safe-area-inset-bottom)); background: #0f1624; border: 1px solid #243049; border-bottom: 0; border-radius: 24px 24px 0 0; outline: none; transform: translateY(100%); will-change: transform; }
+.lk-dialog::after { content: ''; position: absolute; left: -1px; right: -1px; top: 100%; z-index: -1; height: 60px; background: #0f1624; } /* under the buttons when a sideways phone scrolls them over it */
+.lk-grip { display: grid; place-items: center; height: 24px; margin: -18px 0 0; touch-action: none; cursor: grab; }
+.lk-grip::after { content: ''; width: 38px; height: 4px; border-radius: 2px; background: #3a4967; }
+.lk-dialog h2 { touch-action: none; margin: 0 44px 14px 0; font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -.018em; }
+.lk-dialog h3, .lk-label { display: block; margin: 18px 0 9px; font-size: 16px; font-weight: 500; color: #c6d1e3; }
+.lk-dialog p { margin: 0 0 12px; font-size: 16px; line-height: 1.45; color: #c6d1e3; }
+.lk-dialog button { font: inherit; cursor: pointer; touch-action: manipulation; }
+.lk-dialog button:focus-visible, .lk-dialog textarea:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+/* pressed: only the picture stays, and opens into the new look (enter.js) */
+.lk-dialog > * { transition: opacity .14s ease; }
+.lk-dialog[data-opens] > :not(.lk-preview) { opacity: 0; pointer-events: none; }
+.lk-close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: none; color: #a9b6ca; }
+.lk-close svg { width: 20px; height: 20px; }
+.lk-preview { display: block; width: 100%; height: auto; aspect-ratio: 280 / 126; margin-bottom: 16px; border-radius: 16px; }
+.lk-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lk-choices button { min-height: 46px; padding: 0 2px; border: 1px solid #2b3b5c; border-radius: 12px; background: #17223a; color: #f8fafc; font-size: 16px; font-weight: 500; transition: background-color .2s ease, color .2s ease, transform .16s ease-out; }
+.lk-choices button[aria-pressed=true] { background: #dbe8ff; border-color: #dbe8ff; color: #0a1428; }
+.lk-dialog textarea { display: block; width: 100%; height: 92px; box-sizing: border-box; padding: 12px 14px; resize: none; border: 1px solid #243049; border-radius: 13px; background: #0a101c; color: #f8fafc; font: inherit; font-size: 16px; }
+.lk-actions { display: flex; gap: 9px; margin-top: 18px; }
+.lk-actions button { min-height: 52px; border-radius: 14px; font-size: 17px; font-weight: 600; transition: background-color .2s ease, opacity .2s ease, transform .16s ease-out; }
+.lk-main { flex: 2; border: 0; background: #3b82f6; color: #03102b; }
+.lk-main:disabled { opacity: .45; cursor: default; }
+.lk-quiet { flex: 1; border: 1px solid #2b3b5c; background: none; color: #dbe4f3; }
+.lk-dialog button:active:not(:disabled) { transform: scale(.97); }
+.lk-dialog .lk-error { margin: 12px 0 0; color: #fda4a4; }
+.lk-asked { display: grid; }
+.lk-asked > * { grid-area: 1 / 1; min-width: 0; }
+.lk-form { transition: opacity .18s ease; }
+.is-sent > .lk-form { opacity: 0; }
+.lk-dialog .lk-thanks { align-self: center; margin: 0; font-size: 20px; font-weight: 500; text-align: center; color: #f8fafc; opacity: 0; transform: translateY(8px); pointer-events: none; }
+.lk-dialog .is-sent > .lk-thanks { opacity: 1; transform: none; transition: opacity .3s ease .14s, transform .45s cubic-bezier(.23, 1, .32, 1) .14s; }
+@media (min-width: 880px) {
+    .lk-dialog::after, .lk-grip { display: none; }
+    .lk-dialog { border-bottom: 1px solid #243049; border-radius: 20px; padding-bottom: 24px; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); position: absolute; left: 50%; top: 50%; opacity: 0; transform: translate(-50%, -50%) scale(.96); }
+}
+@media (hover: hover) and (pointer: fine) {
+    .lk-main:hover:not(:disabled) { background: #5795f8; }
+    .lk-quiet:hover, .lk-choices button:hover:not([aria-pressed=true]) { background: #22314f; }
+    .lk-close:hover { background: #1a2540; color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) { .lk-dialog *, .lk-veil { transition-duration: .01s !important; transition-delay: 0s !important; } }
+
+/* one look gives way to the other in the dark, never in a hard cut: on the way back, and with less motion */
+.lk-veil { position: fixed; inset: 0; z-index: 20002; background: #000; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
+.lk-veil.is-on { opacity: 1; pointer-events: auto; transition: opacity .24s ease; }
+
+/* the new look broke: plain, and always a way out */
+.lk-broken { position: fixed; inset: 0; z-index: 1; display: grid; align-content: center; justify-items: center; padding: 24px; background: #000; color: #f8fafc; font-family: 'Outfit', system-ui, sans-serif; text-align: center; }
+.lk-broken h1 { font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
+.lk-broken p { max-width: 34ch; margin: 12px 0 6px; font-size: 17px; line-height: 1.45; color: #c6d1e3; }
+.lk-broken .lk-actions { width: min(360px, 100%); }
+.lk-broken button { font: inherit; font-weight: 600; cursor: pointer; }
+
+/* The current navbar is full on small laptops: only the icon there */
+@media (max-width: 1340px) { .lk-nav-label { display: none; } }

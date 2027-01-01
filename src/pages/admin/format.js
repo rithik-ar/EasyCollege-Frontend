@@ -13,6 +13,8 @@ export const ACTIVITY_REASONS = [
     { key: 'first_login', label: 'New user' },
     { key: 'fast_mode_on', label: 'Fast Mode on' },
     { key: 'fast_mode_off', label: 'Fast Mode off' },
+    { key: 'new_look_on', label: 'New look on' },
+    { key: 'new_look_off', label: 'New look off' },
     { key: 'feedback_submitted', label: 'Feedback' },
     { key: 'unrecognised_grade', label: 'Unknown grade' }
 ];
@@ -32,6 +34,10 @@ export const SOURCE_LABELS = {
 export const ADMIN_SPRING = { type: 'spring', bounce: 0, duration: 0.35 };
 
 export const FEEDBACK_TYPES = ['Bug Report', 'Feature Request', 'General Feedback'];
+
+// Same keys as look_rules.py in the backend
+export const LOOK_RATINGS = [{ key: 'love', label: 'Love it' }, { key: 'okay', label: "It's okay" }, { key: 'no', label: 'Not for me' }];
+export const LOOK_PAGES = { home: 'Home', timetable: 'Timetable', attendance: 'Attendance', marks: 'Marks', cgpa: 'CGPA', none: 'None' };
 
 export const reasonLabel = (key) => (
     (FAILURE_REASONS.find(r => r.key === key) || ACTIVITY_REASONS.find(r => r.key === key) || { label: key }).label

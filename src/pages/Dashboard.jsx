@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { signInAgain } from '../utils/session';
 import { BarChart3, Calculator, MessageSquare, GraduationCap, BookOpen, Clock, CheckCircle, AlertTriangle, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import TryLook from '../look/TryLook';
+import { shareAnswer } from '../look/handover';
 
 const DAY_MAP = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
@@ -28,6 +30,7 @@ function Dashboard() {
     const userName = parseName(user);
 
     const [classesInfo, setClassesInfo] = useState(null);
+    const [attendance, setAttendance] = useState(null);
     const [loading, setLoading] = useState(true);
 
     const getGreeting = () => {
@@ -112,18 +115,14 @@ function Dashboard() {
             if (!authToken) { setLoading(false); return; }
             const SERVER_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5050';
             try {
-                const [timetableRes, attendanceRes] = await Promise.all([
-                    fetch(`${SERVER_URL}/api/timetable`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ auth_token: authToken })
-                    }),
-                    fetch(`${SERVER_URL}/api/attendance`, {
+                // The new look starts with these answers if the student switches to it
+                const [timetableRes, attendanceRes] = await Promise.all(['timetable', 'attendance'].map(name => shareAnswer(name, authToken,
+                    fetch(`${SERVER_URL}/api/${name}`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ auth_token: authToken })
                     })
-                ]);
+                )));
                 // Both requests run in parallel (no delay to the bunk counts); a 401 from either means
                 // eCampus rejected the saved password, so sign out instead of trying again
                 const rejected = [timetableRes, attendanceRes].find(res => res.status === 401);
@@ -133,6 +132,7 @@ function Dashboard() {
                 }
                 const timetableData = await timetableRes.json();
                 const attendanceData = attendanceRes.ok ? await attendanceRes.json() : null;
+                if (Array.isArray(attendanceData)) setAttendance(attendanceData);
                 if (timetableRes.ok && timetableData.schedule) {
                     setClassesInfo(computeTodayClasses(timetableData, attendanceData));
                 }
@@ -239,6 +239,7 @@ function Dashboard() {
             </motion.div>
 
             {renderScheduleWidget()}
+            <TryLook attendance={attendance} />
 
             <motion.div
                 className="dashboard-options"
