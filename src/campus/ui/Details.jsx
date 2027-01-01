@@ -8,10 +8,9 @@ const FORM_URL = 'https://autofeedback.streamlit.app/';
 export function HowBunksCount() {
     return (
         <>
-            <p>Each building is one course, and it stands as tall as your attendance. A roof above the 75% line is safe. A dashed outline shows where it really is while you try things.</p>
-            <p>Stay at 75% and you're safe. Your bunks left are the classes you can miss before you drop under it.</p>
-            <p>With medical leave or an exemption, 75% including those hours is enough, as long as you were in at least 65% of classes. That's what "with exemption" shows.</p>
-            <p>We use the same rounded percentages that eCampus shows.</p>
+            <p>Stay at 75% or more and you're safe.</p>
+            <p>With exemption, 65% is enough, as long as the exemption takes you to 75%.</p>
+            <p>Bunks left is how many classes you can still miss. The percentages are the same as on eCampus.</p>
         </>
     );
 }

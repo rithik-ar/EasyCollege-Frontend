@@ -105,7 +105,7 @@ export class Scene {
         this.names = 0;
         this.figures = 0;
         this.labelKey = null;
-        this.line = { alpha: 0, height: 120 };
+        this.line = { height: 120, streets: [{ alpha: 0, over: null }, { alpha: 0, over: null }] }; // over: the building its label stands above
         this.sun = { x: 0.4, y: 0.5 };
         this.moon = { show: 1, showTo: 1, y: 100 };
         this.marker = { y: 0, h: 0, id: null };
@@ -579,8 +579,13 @@ export class Scene {
         this.moveLabels(dt, ease);
 
         const line = view.line && view.lights && !view.busy && (!this.opening || this.opening.isNearly);
-        this.line.alpha = clamp(this.line.alpha + (line ? dt * 3 : -dt * 7), 0, 1);
         if (view.line) this.line.height += (heightOf(view.line.at, this.floors) - this.line.height) * ease(8);
+        this.line.streets.forEach((own, street) => {
+            const over = line ? this.openSky(street) : own.over;
+            if (own.alpha === 0) own.over = over;
+            // somewhere else now: it goes, and comes back there
+            own.alpha = clamp(own.alpha + (line && over && own.over === over ? dt * 3 : -dt * 7), 0, 1);
+        });
         const { next } = this;
         if (view.next) next.data = view.next; // it still says so while it leaves
         if (next.data && next.data.value !== null) next.shown += (next.data.value - next.shown) * ease(8);
@@ -728,7 +733,7 @@ export class Scene {
         const terrace = camera.terrace.x;
         if (terrace > 1) {
             const y = ground - terrace * zoom;
-            this.drawLine(g, W, ground, terrace, zoom, toScreen, signs);
+            this.drawLine(g, W, ground, terrace, zoom, toScreen, signs, 1);
             visible.filter(isFar).forEach(stand);
             g.globalAlpha = clamp(terrace / 60, 0, 1);
             const earth = g.createLinearGradient(0, y, 0, ground);
@@ -746,7 +751,7 @@ export class Scene {
             g.scale(zoom, -zoom * 0.62);
             visible.filter(b => !isFar(b) && b.y > -30).forEach(b => place(b, true));
         });
-        this.drawLine(g, W, ground, 0, zoom, toScreen, signs);
+        this.drawLine(g, W, ground, 0, zoom, toScreen, signs, 0);
         visible.filter(b => !isFar(b)).forEach(stand);
         this.drawSigns(g, signs, ground, zoom, toScreen, visible);
         g.fillStyle = '#24334f';
@@ -802,17 +807,29 @@ export class Scene {
         }
     }
 
+    // The first building that leaves the line's label open sky. Where every roof is above the line there is none, and
+    // no line either: it would only look out between the walls. A desktop has room for the label beside the buildings
+    openSky(street) {
+        const row = [...this.buildings.values()].filter(b => b.alphaTo && b.street === street).sort((a, b) => a.tx - b.tx);
+        if (this.roomy) return row[0]?.id ?? null;
+        const height = heightOf(this.view.line.at, this.floors);
+        return row.find(b => b.th <= height + 2)?.id ?? null;
+    }
+
     // The 75% line: roofs above it are safe
-    drawLine(g, W, ground, up, zoom, toScreen, signs) {
-        if (this.line.alpha < 0.01) return;
+    drawLine(g, W, ground, up, zoom, toScreen, signs, street) {
+        const { alpha, over } = this.line.streets[street];
+        if (alpha < 0.01) return;
         const { desktop, frame } = this.view;
         const day = this.sky.light[1];
         const y = Math.round(ground - (up + this.line.height + 1) * zoom) + 0.5;
         const roomy = desktop && frame.radius === 0;
         const firstRoof = Math.min(...[...this.buildings.values()].filter(b => b.alphaTo).map(b => b.x));
         const left = roomy ? clamp(toScreen(firstRoof) - 52, 20, 48) : frame.radius ? 16 : this.margin;
-        signs.push([left, y]);
-        g.globalAlpha = this.line.alpha * mix(0.75, 0.95, day);
+        const below = this.buildings.get(over);
+        const isFirst = roomy || !below || below.x <= firstRoof + 1;
+        signs.push([isFirst ? left : toScreen(below.x + below.w / 2), y, alpha, isFirst]);
+        g.globalAlpha = alpha * mix(0.75, 0.95, day);
         g.strokeStyle = rgba([mix(143, 226, day), mix(166, 235, day), mix(207, 248, day)]);
         g.lineWidth = 1;
         g.setLineDash([2, 4]);
@@ -830,23 +847,24 @@ export class Scene {
         if (!line) return;
         const day = this.sky.light[1];
         const roomy = desktop && frame.radius === 0;
-        signs.forEach(([x, y]) => {
+        signs.forEach(([at, y, alpha, isFirst]) => {
             g.textAlign = 'left';
             g.font = `500 ${roomy ? 16 : 12.5}px Outfit, system-ui`;
             const textY = roomy ? y + 4 : y - 5;
             const width = g.measureText(line.label).width;
+            const x = isFirst ? at : at - width / 2;
             if (!roomy) {
                 visible.forEach(b => {
                     const x0 = Math.max(toScreen(b.x), x - 2);
                     const x1 = Math.min(toScreen(b.x + b.w), x + width + 3);
                     const y0 = Math.max(y - 17, ground + (b.y - b.h) * zoom + 2);
                     if (b.alpha < 0.5 || x1 <= x0 || y0 >= y - 2) return;
-                    g.globalAlpha = this.line.alpha * b.alpha;
+                    g.globalAlpha = alpha * b.alpha;
                     g.fillStyle = rgba(this.sky.wallTop);
                     g.fillRect(x0, y0, x1 - x0, y - 1 - y0);
                 });
             }
-            g.globalAlpha = this.line.alpha;
+            g.globalAlpha = alpha;
             g.fillStyle = rgba([mix(195, 248, day), mix(209, 250, day), mix(234, 252, day)]);
             edged(g, this.sky, line.label, x, textY);
             g.fillText(line.label, x, textY);
