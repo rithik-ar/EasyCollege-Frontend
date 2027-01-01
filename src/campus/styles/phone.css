@@ -48,6 +48,8 @@
 .cp-field span { display: block; font-size: 14px; line-height: 1.3; color: var(--cp-soft); }
 .cp-app .cp-field input { display: block; width: 100%; height: 26px; font-size: 18px; font-weight: 500; }
 .cp-app .cp-field input:focus-visible { outline: none; }
+/* A browser that fills in a saved login paints a box of its own behind the words, which can't be turned off. The field's colour goes over it */
+.cp-app .cp-field input:-webkit-autofill { box-shadow: inset 0 0 0 40px #0d131f; -webkit-text-fill-color: var(--cp-ink); caret-color: var(--cp-ink); }
 .cp-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--cp-link); }
 .cp-field:has(button) input { padding-right: 44px; }
 .cp-field button { position: absolute; right: 4px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 48px; height: 48px; color: var(--cp-soft); }
