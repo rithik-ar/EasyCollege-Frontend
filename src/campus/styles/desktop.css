@@ -124,6 +124,11 @@
 .cp-table :is(th, td):nth-child(2) { min-width: 104px; }
 .cp-table tr.is-lit > * { background: #0b1322; }
 .cp-table tr.is-lit > th { color: #bcd4ff; }
+/* it reaches past the words on both sides, or they'd stand right on its edge. The cells themselves can't: the table is as wide as its lines */
+.cp-table tbody :is(th, .is-end) { position: relative; }
+.cp-table tr.is-lit > :is(th, .is-end)::after { content: ''; position: absolute; top: 0; bottom: 0; width: 14px; background: #0b1322; }
+.cp-table tr.is-lit > th::after { right: 100%; border-radius: 10px 0 0 10px; }
+.cp-table tr.is-lit > .is-end::after { left: 100%; border-radius: 0 10px 10px 0; }
 .cp-table .cp-counter { width: 112px; height: 40px; }
 .cp-table .cp-counter small { display: none; }
 .cp-table .cp-counter button { height: 38px; }

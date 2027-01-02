@@ -26,7 +26,7 @@ export const contributors = [
     },
     {
         name: 'S Shashwath',
-        window: 'mug',
+        window: 'track',
         instagram: 'https://instagram.com/sshashwath_',
         github: 'https://github.com/SShashwath',
         linkedin: 'https://www.linkedin.com/in/shashwath-s-98b9132ba/',

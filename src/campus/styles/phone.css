@@ -374,6 +374,7 @@
 @container (max-width: 349px) {
     .cp-tower section:first-of-type { width: 80%; }
     .cp-pane { width: 66px; height: 57px; }
+    .cp-tower { --pane: 66px; }
     .cp-sill { width: 74px; }
     .cp-doors a { width: 29px; }
     .is-phone .cp-links svg { display: none; }

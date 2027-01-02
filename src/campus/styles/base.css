@@ -487,10 +487,12 @@ html.cp-on body { padding: 0; }
 .cp-pane > g { animation: cp-appear .5s ease-out calc(.35s + var(--i) * .14s) backwards; }
 .cp-lamp { transform-origin: 38px 0; animation: cp-swing 4.6s ease-in-out infinite; }
 @keyframes cp-swing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
-/* one round takes 20 seconds: the lamp, a sweep of headlights, the highway, another sweep */
-.cp-drive { opacity: 0; animation: cp-drive 20s linear -4s infinite; }
+/* one round takes 20 seconds: the lamp, a sweep of headlights, the highway, another sweep. It opens where the car drives away,
+   because that's where the race begins (further down). Everything in it shares this clock */
+.cp-tower { --round: 20s; --from: -16.2s; }
+.cp-drive { opacity: 0; animation: cp-drive var(--round) linear var(--from) infinite; }
 @keyframes cp-drive { 0%, 41% { opacity: 0; } 43.5%, 94% { opacity: 1; } 96.5%, 100% { opacity: 0; } }
-.cp-sweep { opacity: 0; animation: cp-sweep 20s linear -4s infinite; }
+.cp-sweep { opacity: 0; animation: cp-sweep var(--round) linear var(--from) infinite; }
 @keyframes cp-sweep { 0%, 40% { opacity: .4; transform: none; } 45% { opacity: .4; transform: translateX(150px); } 45.1%, 92.9% { opacity: 0; transform: none; } 93%, 93.1% { opacity: .4; transform: none; } 98% { opacity: .4; transform: translateX(150px); } 98.1%, 100% { opacity: 0; transform: none; } }
 /* everything on the road grows out of the horizon, slowly far away and fast up close, as it does from a car */
 :is(.cp-rush, .cp-traffic, .cp-boost) { transform-origin: 38px 24px; }
@@ -498,28 +500,128 @@ html.cp-on body { padding: 0; }
 @keyframes cp-rush { 0% { transform: scale(0.120); } 10% { transform: scale(0.133); } 20% { transform: scale(0.149); } 30% { transform: scale(0.169); } 40% { transform: scale(0.195); } 50% { transform: scale(0.232); } 60% { transform: scale(0.285); } 70% { transform: scale(0.370); } 80% { transform: scale(0.526); } 90% { transform: scale(0.913); } 100% { transform: scale(3.429); } }
 /* the drive, planned. Someone slower is ahead in the middle: glide out to the left, past them, and glide back in,
    over two seconds each time. Then the road is open. Two more cars keep to the right */
-.cp-traffic { transform: scale(0); animation: 20s linear -4s infinite; }
+.cp-traffic { transform: scale(0); animation: var(--round) linear var(--from) infinite; }
 .cp-traffic.is-one { animation-name: cp-one; }
 @keyframes cp-one { 0%, 50.09% { transform: scale(0.000) translateX(0px); } 50.14% { transform: scale(0.100) translateX(0px); } 54.49% { transform: scale(0.125) translateX(0px); } 57.75% { transform: scale(0.154) translateX(0px); } 60.58% { transform: scale(0.192) translateX(0px); } 62.75% { transform: scale(0.238) translateX(0px); } 64.49% { transform: scale(0.294) translateX(0px); } 65.80% { transform: scale(0.357) translateX(0px); } 66.88% { transform: scale(0.435) translateX(0px); } 68.00% { transform: scale(0.560) translateX(0px); } 68.73% { transform: scale(0.690) translateX(0px); } 69.38% { transform: scale(0.870) translateX(0px); } 69.93% { transform: scale(1.111) translateX(0px); } 70.36% { transform: scale(1.429) translateX(0px); } 70.69% { transform: scale(1.818) translateX(0px); } 70.97% { transform: scale(2.381) translateX(0px); } 71.23% { transform: scale(3.333) translateX(0px); } 71.28%, 100% { transform: scale(0.000) translateX(0px); } }
 .cp-traffic.is-two { animation-name: cp-two; }
 @keyframes cp-two { 0%, 40.09% { transform: scale(0.000) translateX(48px); } 40.14% { transform: scale(0.100) translateX(48px); } 44.49% { transform: scale(0.125) translateX(48px); } 47.75% { transform: scale(0.154) translateX(48px); } 50.58% { transform: scale(0.192) translateX(48px); } 52.75% { transform: scale(0.238) translateX(48px); } 54.49% { transform: scale(0.294) translateX(48px); } 55.80% { transform: scale(0.357) translateX(48px); } 56.88% { transform: scale(0.435) translateX(48px); } 58.00% { transform: scale(0.560) translateX(48px); } 58.73% { transform: scale(0.690) translateX(48px); } 59.38% { transform: scale(0.870) translateX(48px); } 59.93% { transform: scale(1.111) translateX(48px); } 60.36% { transform: scale(1.429) translateX(48px); } 60.69% { transform: scale(1.818) translateX(48px); } 60.97% { transform: scale(2.381) translateX(48px); } 61.23% { transform: scale(3.333) translateX(48px); } 61.28%, 100% { transform: scale(0.000) translateX(48px); } }
 .cp-traffic.is-three { animation-name: cp-three; }
 @keyframes cp-three { 0%, 61.09% { transform: scale(0.000) translateX(48px); } 61.14% { transform: scale(0.100) translateX(48px); } 65.49% { transform: scale(0.125) translateX(48px); } 68.75% { transform: scale(0.154) translateX(48px); } 71.58% { transform: scale(0.192) translateX(48px); } 73.75% { transform: scale(0.238) translateX(48px); } 75.49% { transform: scale(0.294) translateX(48px); } 76.80% { transform: scale(0.357) translateX(48px); } 77.88% { transform: scale(0.435) translateX(48px); } 79.00% { transform: scale(0.560) translateX(48px); } 79.73% { transform: scale(0.690) translateX(48px); } 80.38% { transform: scale(0.870) translateX(48px); } 80.93% { transform: scale(1.111) translateX(48px); } 81.36% { transform: scale(1.429) translateX(48px); } 81.69% { transform: scale(1.818) translateX(48px); } 81.97% { transform: scale(2.381) translateX(48px); } 82.23% { transform: scale(3.333) translateX(48px); } 82.28%, 100% { transform: scale(0.000) translateX(48px); } }
-.cp-boost { animation: cp-boost 20s -4s infinite; }
+.cp-boost { animation: cp-boost var(--round) var(--from) infinite; }
 @keyframes cp-boost { 0%, 43.50% { transform: scale(2.4); animation-timing-function: cubic-bezier(.16, 1, .3, 1); } 55.00%, 84.00% { transform: scale(.6); animation-timing-function: cubic-bezier(.55, 0, .8, .4); } 93.50%, 100% { transform: scale(.02); } }
-.cp-weave { animation: cp-weave 20s -4s infinite; }
+.cp-weave { animation: cp-weave var(--round) var(--from) infinite; }
 @keyframes cp-weave { 0%, 51.00% { transform: none; animation-timing-function: cubic-bezier(.45, .05, .55, .95); } 62.50%, 72.50% { transform: translateX(-46px); animation-timing-function: cubic-bezier(.45, .05, .55, .95); } 84.00%, 100% { transform: none; } }
 /* it barely leans: a touch into the move, and level again well before the end */
-.cp-lean { transform-origin: 38px 58px; animation: cp-lean 20s ease-in-out -4s infinite; }
+.cp-lean { transform-origin: 38px 58px; animation: cp-lean var(--round) ease-in-out var(--from) infinite; }
 @keyframes cp-lean { 0%, 51.00% { transform: none; } 55.60% { transform: rotate(-.9deg); } 61.92%, 72.50% { transform: none; } 77.10% { transform: rotate(.9deg); } 83.42%, 100% { transform: none; } }
 .cp-graph { transform-box: fill-box; transform-origin: 50% 100%; animation: cp-graph 3.2s ease-in-out calc(var(--n) * -.7s) infinite; }
 @keyframes cp-graph { 50% { transform: scaleY(.45); } }
 .cp-leaf { transform-box: view-box; transform-origin: 38px 46px; animation: cp-leaf 4.2s ease-in-out calc(var(--n) * -1.1s) infinite; }
 @keyframes cp-leaf { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
-.cp-steam { fill: none; stroke: #e6eeff; stroke-width: 1.8; stroke-linecap: round; animation: cp-steam 3s linear calc(var(--n) * -1s) infinite; }
-@keyframes cp-steam { 0% { opacity: 0; transform: translateY(5px); } 35% { opacity: .75; } 100% { opacity: 0; transform: translateY(-7px); } }
-.cp-blinds { transform: translateY(-36px); animation: cp-blinds 9s cubic-bezier(.45, 0, .2, 1) infinite; }
-@keyframes cp-blinds { 0%, 30%, 100% { transform: translateY(-36px); } 45%, 80% { transform: none; } }
+/* the track, where the world runs past */
+.cp-trees { --past: -38px; animation: cp-past 2.6s linear infinite; }
+.cp-rail { --past: -12px; animation: cp-past .42s linear infinite; }
+.cp-kerb { --past: -12px; animation: cp-past .34s linear infinite; }
+.cp-dashes { --past: -24px; animation: cp-past .36s linear infinite; }
+@keyframes cp-past { to { transform: translateX(var(--past)); } }
+.cp-streaks { opacity: .35; animation: cp-streaks .5s linear infinite; }
+@keyframes cp-streaks { from { transform: translateX(80px); } to { transform: translateX(-90px); } }
+.cp-wheel { animation: cp-wheel .42s linear infinite; }
+@keyframes cp-wheel { to { transform: rotate(360deg); } }
+/* the race, planned, in parts of a round. 92: the blue one leaves its highway, passes behind the monitor beside it, drives out
+   and down round the corner, behind the ground floor. 98: it pulls up on the track. 3 to 8: they rev. 11: both go, out of the window and across to the
+   one on the right. 17 to 23: behind the building. 23: in from the left, blue in front, and across again. 30: blue goes
+   on, black brakes, wing up, discs glowing. 36: blue passes upstairs, and is home by 43 */
+:where(.cp-gt, .cp-rival, .cp-pass, .cp-leap:not(.is-down), .cp-fly, .cp-down, .cp-rail-down, .cp-pitch, .cp-drs, .cp-flame, .cp-disc, .cp-smoke, .cp-gust, .cp-books) { animation: var(--round) linear var(--from) infinite; }
+.cp-gt { animation-name: cp-gt; }
+@keyframes cp-gt { 0%, 8.4% { visibility: visible; } 8.5%, 34% { visibility: hidden; } 34.1%, 100% { visibility: visible; } }
+.cp-rival { transform: translateX(-110px); animation-name: cp-rival; }
+@keyframes cp-rival { 0% { visibility: visible; transform: translateX(-7px); animation-timing-function: ease-out; } 1.6%, 8.4% { visibility: visible; transform: none; } 8.5%, 97.5% { visibility: hidden; transform: translateX(-110px); } 97.6% { visibility: visible; transform: translateX(-110px); } 98.6% { transform: translateX(-50px); } 99.2% { transform: translateX(-26px); } 100% { visibility: visible; transform: translateX(-7px); } }
+/* outside. One column is 100% wide, so that is how far it is to the next window. .cp-fly goes along, */
+.cp-tower { --pane: 76px; }
+.cp-tower li { position: relative; }
+.cp-leap { position: absolute; z-index: 1; left: 0; top: 0; width: 100%; height: 66px; pointer-events: none; }
+.cp-leap svg { position: absolute; left: 50%; top: 0; width: var(--pane); height: auto; margin-left: calc(var(--pane) / -2); overflow: visible; stroke: none; }
+.cp-fly { position: absolute; inset: 0; }
+.cp-leap.is-off { visibility: hidden; clip-path: inset(-60px calc(-50% - var(--pane) / 2) -14px -40px); animation-name: cp-leap-off; }
+@keyframes cp-leap-off { 0%, 8.4% { visibility: hidden; } 8.5%, 17.4% { visibility: visible; } 17.5%, 100% { visibility: hidden; } }
+.cp-leap.is-back { visibility: hidden; clip-path: inset(-60px calc(50% - var(--pane) / 2) -14px calc(-50% - var(--pane) / 2)); animation-name: cp-leap-back; }
+@keyframes cp-leap-back { 0%, 22.9% { visibility: hidden; } 23%, 34.1% { visibility: visible; } 34.2%, 100% { visibility: hidden; } }
+.is-off.is-black .cp-fly { animation-name: cp-fly-off-black; }
+@keyframes cp-fly-off-black { 0%, 8.5% { transform: none; animation-timing-function: ease-in-out; } 10.8% { transform: translateX(-2.5px); animation-timing-function: cubic-bezier(.5, 0, .8, .62); } 14.2% { transform: translateX(100%); } 16.2%, 100% { transform: translateX(190%); } }
+.is-off.is-blue .cp-fly { animation-name: cp-fly-off-blue; }
+@keyframes cp-fly-off-blue { 0%, 8.5% { transform: none; animation-timing-function: ease-in-out; } 11.7% { transform: translateX(-2px); animation-timing-function: cubic-bezier(.5, 0, .8, .62); } 15.1% { transform: translateX(100%); } 17.1%, 100% { transform: translateX(190%); } }
+.is-back.is-black .cp-fly { animation-name: cp-fly-back-black; }
+@keyframes cp-fly-back-black { 0%, 24% { transform: translateX(-190%); } 26%  { transform: translateX(-100%); } 27.7% { transform: translateX(-42%); animation-timing-function: cubic-bezier(.13, .62, .3, 1); } 33.6%, 100% { transform: none; } }
+.is-back.is-blue .cp-fly { animation-name: cp-fly-back-blue; }
+@keyframes cp-fly-back-blue { 0%, 23% { transform: translateX(-190%); } 25% { transform: translateX(-100%); } 28% { transform: none; } 30.6%, 100% { transform: translateX(95%); } }
+/* only the black one brakes out here. What isn't seen doesn't move */
+.is-down .cp-pitch, .cp-leap:is(.is-off, .is-down, .is-blue) .cp-disc, .cp-leap:is(.is-back, .is-down) .cp-smoke, .is-down :is(.cp-wheel, .cp-flame) { animation: none !important; }
+.cp-fly { will-change: transform; }
+.cp-leap { contain: layout style; }
+/* the lines in the gaps: cut off at both windows. What is lit moves along with the car: bright under each wheel, and a glow that
+   stays behind for a moment */
+.is-line.is-off { clip-path: inset(-60px calc(-50% + var(--pane) / 2) -30px calc(50% + var(--pane) / 2)); }
+.is-line.is-back { clip-path: inset(-60px calc(50% + var(--pane) / 2) -30px calc(-50% + var(--pane) / 2)); }
+.cp-lit { --u: calc(var(--pane) / 76); position: absolute; left: calc(50% - var(--pane) / 2 - 130 * var(--u)); top: calc(54.8 * var(--u) - 12px); width: calc(202 * var(--u)); height: 24px;
+    background: radial-gradient(ellipse 12px 5px at calc(150.8 * var(--u)) 50%, #fff, rgba(255, 205, 120, .75) 45%, transparent), radial-gradient(ellipse 12px 5px at calc(181.8 * var(--u)) 50%, #fff, rgba(255, 205, 120, .75) 45%, transparent),
+        linear-gradient(90deg, transparent, rgba(255, 196, 104, .9) 50%, #ffe9bd 76%, #ffe9bd 90%, transparent) 0 50% / 100% 2.5px no-repeat, radial-gradient(ellipse 34% 11px at 78% 50%, rgba(255, 180, 80, .42), rgba(255, 180, 80, .12) 55%, transparent); }
+.is-blue .cp-lit { left: calc(50% - var(--pane) / 2 - 120 * var(--u)); top: calc(45.4 * var(--u) - 12px);
+    background: radial-gradient(ellipse 11px 4.5px at calc(151.7 * var(--u)) 50%, #fff, rgba(120, 180, 255, .8) 45%, transparent), radial-gradient(ellipse 11px 4.5px at calc(179.6 * var(--u)) 50%, #fff, rgba(120, 180, 255, .8) 45%, transparent),
+        linear-gradient(90deg, transparent, rgba(94, 162, 255, .95) 50%, #dcebff 76%, #dcebff 89%, transparent) 0 50% / 100% 2.5px no-repeat, radial-gradient(ellipse 34% 11px at 78% 50%, rgba(80, 150, 255, .45), rgba(80, 150, 255, .12) 55%, transparent); }
+/* down from upstairs: only what is outside the window, and then it's behind the ground floor, which is drawn later */
+.cp-leap.is-down > svg { animation: cp-dark-down var(--round) linear var(--from) infinite; }
+@keyframes cp-dark-down { 0%, 90% { opacity: 0; } 91%, 97.6% { opacity: 1; } 99.6%, 100% { opacity: 0; } }
+.is-line.is-back.is-black .cp-lit { animation: cp-dark-line var(--round) linear var(--from) infinite; }
+@keyframes cp-dark-line { 0%, 28.5% { opacity: 1; } 32.5%, 100% { opacity: 0; } }
+.cp-leap.is-down { z-index: auto; clip-path: inset(-80px -260px -320px calc(50% + var(--pane) / 2)); }
+.cp-down { visibility: hidden; animation-name: cp-down; }
+@keyframes cp-down { 0% { visibility: hidden; transform: translate(-73px, 53.3px); } 91.8% { visibility: visible; transform: translate(-73px, 53.3px); } 91.80% { transform: translate(-73.0px, 53.3px) rotate(0.0deg); } 94.94% { transform: translate(92.0px, 53.3px) rotate(0.0deg); } 95.06% { transform: translate(98.4px, 53.9px) rotate(11.2deg); } 95.18% { transform: translate(104.6px, 55.8px) rotate(22.5deg); } 95.30% { transform: translate(110.3px, 58.9px) rotate(33.7deg); } 95.43% { transform: translate(115.3px, 63.0px) rotate(45.0deg); } 95.55% { transform: translate(119.4px, 68.0px) rotate(56.2deg); } 95.67% { transform: translate(122.5px, 73.7px) rotate(67.5deg); } 95.80% { transform: translate(124.4px, 79.9px) rotate(78.7deg); } 95.92% { transform: translate(125.0px, 86.3px) rotate(90.0deg); } 98.20% { transform: translate(125.0px, 206.3px) rotate(90.0deg); } 98.3%, 100% { visibility: hidden; transform: translate(125px, 206px) rotate(90deg); } }
+.cp-rail-down { stroke: #5ea2ff; stroke-width: 2; stroke-linecap: round; }
+.cp-rail-down.is-long { opacity: .35; }
+.cp-rail-down.is-mid { opacity: .65; }
+.cp-rail-down.is-near { stroke: #e6f1ff; stroke-width: 2.4; }
+.cp-rail-down.is-long { stroke-dasharray: 120 900; animation-name: cp-rail-long; }
+@keyframes cp-rail-long { 0%, 91.8% { stroke-dashoffset: 106px; } 98.2%, 100% { stroke-dashoffset: -231px; } }
+.cp-rail-down.is-glow { stroke-width: 9; opacity: .22; stroke-dasharray: 66 900; animation-name: cp-rail-mid; }
+.cp-rail-down.is-mid { stroke-dasharray: 66 900; animation-name: cp-rail-mid; }
+@keyframes cp-rail-mid { 0%, 91.8% { stroke-dashoffset: 52px; } 98.2%, 100% { stroke-dashoffset: -285px; } }
+.cp-rail-down.is-near { stroke-dasharray: 30 900; animation-name: cp-rail-near; }
+@keyframes cp-rail-near { 0%, 91.8% { stroke-dashoffset: 15px; } 98.2%, 100% { stroke-dashoffset: -322px; } }
+.cp-books { transform-origin: 30px 57px; animation-name: cp-books; }
+@keyframes cp-books { 0%, 14% { transform: none; animation-timing-function: ease-out; } 14.7% { transform: rotate(4deg) translateY(-1.5px); animation-timing-function: ease-in-out; } 15.7% { transform: rotate(-3deg); animation-timing-function: ease-in-out; } 16.8% { transform: rotate(1.6deg); animation-timing-function: ease-in-out; } 18%, 100% { transform: none; } }
+.cp-pass { visibility: hidden; transform: translateX(-110px); }
+/* gone in a blink: nothing on them has to move, and most of the time they aren't there at all */
+.cp-pass :is(.cp-wheel, .cp-pitch, .cp-disc, .cp-drs, .cp-flame) { animation: none !important; }
+.cp-pass.is-out { animation-name: cp-pass-out; }
+@keyframes cp-pass-out { 0%, 91.8% { visibility: hidden; transform: translateX(-109px); } 91.9% { visibility: visible; } 94.84% { visibility: visible; } 94.94%, 100% { visibility: hidden; transform: translateX(56px); } }
+.cp-pass.is-home { animation-name: cp-pass-home; }
+@keyframes cp-pass-home { 0%, 36.5% { visibility: hidden; transform: translateX(-110px); } 36.6% { visibility: visible; } 40.9% { visibility: visible; } 41%, 100% { visibility: hidden; transform: translateX(96px); } }
+.cp-pitch { transform-origin: 30px 54px; }
+.is-rs > .cp-pitch { animation-name: cp-pitch-rs; }
+@keyframes cp-pitch-rs { 0%, 3% { transform: none; } 3.6% { transform: rotate(-.9deg); } 5%, 6% { transform: none; } 6.6% { transform: rotate(-1deg); } 8.5% { transform: none; animation-timing-function: ease-in-out; } 10.8% { transform: translateY(.5px) rotate(-.3deg); animation-timing-function: ease-out; } 12.8%, 27% { transform: rotate(-2deg); } 28.6%, 32% { transform: rotate(1.7deg); animation-timing-function: ease-in-out; } 33.3% { transform: rotate(-.5deg); animation-timing-function: ease-in-out; } 36%, 100% { transform: none; } }
+.is-turbo > .cp-pitch { animation-name: cp-pitch-turbo; }
+@keyframes cp-pitch-turbo { 0% { transform: rotate(-.5deg); animation-timing-function: ease-in-out; } 1.8%, 4.4% { transform: none; } 5% { transform: rotate(-.9deg); } 6.8%, 8.5% { transform: none; animation-timing-function: ease-in-out; } 11.2% { transform: translateY(.5px) rotate(-.3deg); animation-timing-function: ease-out; } 13.4%, 30% { transform: rotate(-2deg); } 36%, 97.4% { transform: none; } 97.8%, 99% { transform: rotate(1.7deg); animation-timing-function: ease-in-out; } 100% { transform: rotate(-.5deg); } }
+/* flat on the straight, up against the wind to brake. And once in between, on his own, because he can */
+.cp-drs { transform-origin: 12px 34.5px; animation-name: cp-drs; }
+@keyframes cp-drs { 0%, 7% { transform: none; animation-timing-function: ease-in-out; } 9%, 27% { transform: rotate(-11deg); } 28.3%, 36% { transform: rotate(28deg); animation-timing-function: ease-in-out; } 43%, 62% { transform: none; animation-timing-function: ease-in-out; } 64%, 69% { transform: rotate(-11deg); animation-timing-function: ease-in-out; } 71%, 100% { transform: none; } }
+.cp-flame { opacity: 0; transform-origin: 9px 50px; }
+.is-rs .cp-flame { animation-name: cp-flame-rs; }
+@keyframes cp-flame-rs { 0%, 3.1% { opacity: 0; transform: scaleX(.3); } 3.4% { opacity: 1; transform: scaleX(.9); } 4.1%, 6.1% { opacity: 0; transform: scaleX(.3); } 6.4% { opacity: 1; transform: scaleX(1.1); } 7.2%, 10.8% { opacity: 0; transform: scaleX(.3); } 11.1% { opacity: 1; transform: scaleX(1); } 11.7% { transform: scaleX(.5); } 12.3% { transform: scale(1.25, 1.2); } 13% { transform: scaleX(.6); } 13.8% { transform: scaleX(1.1); } 15% { transform: scaleX(.75); } 16.5%, 27.5% { opacity: 1; transform: scaleX(1.1); } 28.5%, 64.6% { opacity: 0; transform: scaleX(.3); } 64.9% { opacity: 1; transform: scaleX(1.1); } 65.7%, 66.3% { opacity: 0; transform: scaleX(.3); } 66.6% { opacity: 1; transform: scaleX(.9); } 67.4%, 100% { opacity: 0; transform: scaleX(.3); } }
+.is-turbo .cp-flame { animation-name: cp-flame-turbo; }
+@keyframes cp-flame-turbo { 0%, 4.5% { opacity: 0; transform: scaleX(.3); } 4.8% { opacity: 1; transform: scaleX(1); } 5.6%, 11.2% { opacity: 0; transform: scaleX(.3); } 11.5% { opacity: 1; transform: scaleX(1.1); } 12.2% { transform: scaleX(.5); } 13% { transform: scaleX(1.2); } 14% { transform: scaleX(.7); } 15.5%, 29.5% { opacity: 1; transform: scaleX(1); } 31%, 100% { opacity: 0; transform: scaleX(.3); } }
+.cp-disc { opacity: 0; }
+.is-rs > g > .cp-disc { animation-name: cp-disc-rs; }
+@keyframes cp-disc-rs { 0%, 27.8% { opacity: 0; } 30.5%, 34% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.is-turbo > g > .cp-disc { animation-name: cp-disc-turbo; }
+@keyframes cp-disc-turbo { 0% { opacity: 1; } 7% { opacity: 0; } 95.8% { opacity: 0; } 98.5%, 100% { opacity: 1; } }
+/* the smoke stays where the cars were, or nearly */
+.cp-smoke { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation-name: cp-smoke; animation-delay: calc(var(--from) + var(--n) * .07s); }
+@keyframes cp-smoke { 0%, 10% { opacity: 0; transform: scale(.3); } 11.3% { opacity: .4; transform: scale(1); } 13.3% { opacity: .26; transform: translate(-14px, -3px) scale(1.9); } 16%, 100% { opacity: 0; transform: translate(-46px, -6px) scale(2.8); } }
+.cp-gust { transform-origin: 38px 46px; animation-name: cp-gust; }
+@keyframes cp-gust { 0%, 24% { transform: none; animation-timing-function: ease-out; } 26.3% { transform: rotate(14deg) skewX(-6deg); animation-timing-function: ease-in-out; } 29% { transform: rotate(-7deg); animation-timing-function: ease-in-out; } 31.5% { transform: rotate(4deg); animation-timing-function: ease-in-out; } 34%, 100% { transform: none; } }
+.cp-blinds { transform: translateY(-36px); animation: cp-blinds var(--round) cubic-bezier(.45, 0, .2, 1) var(--from) infinite; } /* open when the cars come by */
+@keyframes cp-blinds { 0%, 28%, 55%, 64%, 93%, 100% { transform: translateY(-36px); } 35%, 48%, 71%, 86% { transform: none; } }
 .cp-tower.is-calm * { animation: none !important; }
 /* the cat is drawn by RoofCat.jsx */
 .cp-cat .is-body, .cp-cat .is-smear { fill: #41567f; }
