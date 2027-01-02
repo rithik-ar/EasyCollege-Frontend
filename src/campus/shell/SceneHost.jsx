@@ -31,7 +31,7 @@ function placeOf(element, root) {
     return { left, top, width: element.offsetWidth, height: element.offsetHeight };
 }
 
-// The same as cp-flat, cp-up and the others in phone.css, for browsers without scroll-driven animations
+// The same as cp-press-flat and the others in phone.css, for browsers without scroll-driven animations
 function pressByHand({ stand, sign, glow, shine }, part, reach) {
     const rising = Math.min(1, Math.max(0, part * 1.3 - 0.15));
     const light = rising * rising * (3 - 2 * rising);

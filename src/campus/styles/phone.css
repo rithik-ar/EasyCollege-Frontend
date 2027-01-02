@@ -64,7 +64,7 @@
 .cp-oldlook:active { transform: scale(.95); }
 .cp-oldlook svg { width: 18px; height: 18px; stroke-width: 2; }
 /* one screen. What doesn't fit is left out or made smaller, see FITS in HomePage.jsx */
-.is-phone .cp-home { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; scrollbar-width: none; }
+.is-phone .cp-home { position: absolute; inset: 0; isolation: isolate; /* or its button would show over the profile */ display: flex; flex-direction: column; overflow: hidden; scrollbar-width: none; }
 .is-phone .cp-home > .cp-stage { flex: 1 0 auto; min-height: calc(var(--cp-head) + max(100px, 23.5cqh)); }
 .is-phone .cp-home.is-tight > .cp-stage { min-height: calc(var(--cp-head) + 118px); }
 .is-phone .cp-home.is-long { overflow-y: auto; }
@@ -151,16 +151,16 @@
 @supports (animation-timeline: scroll()) and (timeline-scope: --list) {
     .cp-page:has(> .cp-pressed) { timeline-scope: --cp-list; }
     .cp-pressed ~ .cp-scroll { scroll-timeline: --cp-list y; }
-    .cp-pressed canvas, .cp-tabletop .cp-shine { animation: cp-flat 1s linear both; animation-timeline: --cp-list; animation-range: 0px var(--cp-reach, 100px); }
-    .cp-pressed .cp-sign { animation-name: cp-up, cp-off; }
-    .cp-pressed .cp-glow { animation-name: cp-rise, cp-light; }
-    .cp-tabletop .cp-shine { animation-name: cp-light; }
+    .cp-pressed canvas, .cp-tabletop .cp-shine { animation: cp-press-flat 1s linear both; animation-timeline: --cp-list; animation-range: 0px var(--cp-reach, 100px); }
+    .cp-pressed .cp-sign { animation-name: cp-press-sign, cp-press-off; }
+    .cp-pressed .cp-glow { animation-name: cp-press-rise, cp-press-light; }
+    .cp-tabletop .cp-shine { animation-name: cp-press-light; }
 }
-@keyframes cp-flat { to { transform: scaleY(0); } }
-@keyframes cp-up { to { transform: translateY(calc(-1 * var(--cp-reach, 100px) - var(--by, 0px))); } }
-@keyframes cp-off { 33%, 100% { opacity: 0; } }
-@keyframes cp-rise { to { transform: translateY(calc(-1 * var(--cp-reach, 100px))); } }
-@keyframes cp-light { 0%, 12% { opacity: 0; } 25% { opacity: .08; } 40% { opacity: .31; } 55% { opacity: .6; } 70% { opacity: .855; } 88%, 100% { opacity: 1; } }
+@keyframes cp-press-flat { to { transform: scaleY(0); } }
+@keyframes cp-press-sign { to { transform: translateY(calc(-1 * var(--cp-reach, 100px) - var(--by, 0px))); } }
+@keyframes cp-press-off { 33%, 100% { opacity: 0; } }
+@keyframes cp-press-rise { to { transform: translateY(calc(-1 * var(--cp-reach, 100px))); } }
+@keyframes cp-press-light { 0%, 12% { opacity: 0; } 25% { opacity: .08; } 40% { opacity: .31; } 55% { opacity: .6; } 70% { opacity: .855; } 88%, 100% { opacity: 1; } }
 .is-phone .cp-courses li { padding: 12px 0 14px; border-top: 1px solid var(--cp-line); }
 .cp-course { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .cp-name { display: flex; align-items: center; gap: 5px; flex: 0 1 auto; min-height: 26px; font-size: 17px; line-height: 1.25; font-weight: 600; }
