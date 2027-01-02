@@ -1,7 +1,15 @@
 // Course names. eCampus sends capitals, and some are very long, so each course gets a tidy name,
-// a short one and the initials students use anyway. All by rule: there is no list of courses here.
+// a short one and the initials students use anyway. By rule, apart from the few everyone calls something else.
 
 const SMALL_WORDS = new Set(['and', 'of', 'the', 'its', 'for', 'to', 'in', 'with', 'using', 'a', 'an', 'on']);
+// What students really say, where the rules come up with something else. By tidy name, in lower case
+const KNOWN = {
+    'theory of computation': 'TOC',
+    'database management systems': 'DBMS',
+    'probability and statistics': 'P&S',
+    'computer organization and architecture': 'COA',
+    english: 'Eng.'
+};
 const ROMAN = /^(i|ii|iii|iv|v|vi)$/;
 
 export function tidyName(name) {
@@ -25,8 +33,8 @@ function initials(name) {
 export function shortName(name) {
     let short = name.replace('Laboratory', 'Lab').replace(/ Programme$/, '');
     if (/ Lab$/.test(short)) {
-        const words = short.replace(/ Lab$/, '').split(' ');
-        return words.length > 2 ? `${initials(words.join(' '))} Lab` : short;
+        const about = short.replace(/ Lab$/, '');
+        return about.split(' ').length > 2 ? `${KNOWN[about.toLowerCase()] || initials(about)} Lab` : short;
     }
     if (short.length > 22) short = short.split(',')[0];
     if (short.length > 22) {
@@ -36,8 +44,14 @@ export function shortName(name) {
     return short;
 }
 
-export function abbreviate(short) {
-    if (/ Lab$/.test(short)) return `${initials(short.slice(0, -4))} Lab`;
+// name: the whole name, where the short one has lost a part of it
+export function abbreviate(short, name = short) {
+    const known = KNOWN[name.toLowerCase()];
+    if (known) return known;
+    if (/ Lab$/.test(short)) {
+        const about = short.slice(0, -4);
+        return `${about.includes(' ') ? initials(about) : abbreviate(about)} Lab`; // "Phys. Lab", not "P Lab"
+    }
     if (short.split(' ').length > 1) return initials(short);
     if (short.length <= 6) return short;
     // "Prob." and "Calc." rather than "Proba." and "Calcu.", but still "Micro."

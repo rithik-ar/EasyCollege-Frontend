@@ -30,6 +30,14 @@ test('names are tidied, shortened and abbreviated by rule', () => {
     assert.equal(abbreviate('Calculus'), 'Calc.');
     assert.equal(abbreviate('Microprocessors'), 'Micro.');
     assert.equal(abbreviate('Physics'), 'Phys.');
+    assert.equal(abbreviate('Physics Lab'), 'Phys. Lab');
+    // the few that everyone calls something else
+    assert.equal(abbreviate('Theory of Computation'), 'TOC');
+    assert.equal(abbreviate('Database Management Systems'), 'DBMS');
+    assert.equal(shortName('Database Management Systems Laboratory'), 'DBMS Lab');
+    assert.equal(abbreviate(shortName('Probability and Statistics'), 'Probability and Statistics'), 'P&S');
+    assert.equal(abbreviate(shortName('Computer Organization and Architecture'), 'Computer Organization and Architecture'), 'COA');
+    assert.equal(abbreviate('English'), 'Eng.');
     assert.equal(softHyphens('Economics').replaceAll('\u00ad', ''), 'Economics');
     assert.equal(firstName('ARJUN R ( 25X001 )'), 'Arjun');
     assert.equal(firstName('S SHASHWATH ( 23Z362 )'), 'Shashwath');

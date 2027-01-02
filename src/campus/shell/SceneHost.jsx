@@ -7,8 +7,13 @@ import { Beat } from '../scene/motion';
 import { layStrip, reachEdges, setEdge } from '../scene/edge';
 import { skyAt } from '../scene/sky';
 import { SceneContext } from './SceneContext';
-import { openFrom } from './entrance';
+import { closeInto, openFrom } from './entrance';
 import Bars from '../ui/Bars';
+
+// The browser moves the pressed campus by itself, along with the list. Where it can't yet, it's moved here on every frame
+const CAN_FOLLOW = Boolean(window.CSS?.supports('animation-timeline: scroll()') && window.CSS.supports('timeline-scope: --list'));
+const STILL = 140;   // ms without scrolling until the campus is drawn again
+const SETTLED = 560; // ms until a page has come in and stands still
 
 const skyNow = () => {
     const now = new Date();
@@ -26,8 +31,21 @@ function placeOf(element, root) {
     return { left, top, width: element.offsetWidth, height: element.offsetHeight };
 }
 
-// way: what was pressed in the current look to come here, while it opens (look/enter.js). onArrived: the campus stands
-function SceneHost({ children, desktop, className, way, onArrived }) {
+// The same as cp-flat, cp-up and the others in phone.css, for browsers without scroll-driven animations
+function pressByHand({ stand, sign, glow, shine }, part, reach) {
+    const rising = Math.min(1, Math.max(0, part * 1.3 - 0.15));
+    const light = rising * rising * (3 - 2 * rising);
+    stand.style.transform = `scaleY(${1 - part})`;
+    sign.style.transform = `translateY(calc(${part} * (-${reach}px - var(--by, 0px))))`;
+    sign.style.opacity = Math.max(0, 1 - part * 3);
+    glow.style.transform = `translateY(${-part * reach}px)`;
+    glow.style.opacity = light;
+    shine.style.opacity = light;
+}
+
+// way: what was pressed in the current look to come here, while it opens (look/enter.js). onArrived: the campus stands.
+// back: the way back there, while it closes
+function SceneHost({ children, desktop, className, way, back, onArrived }) {
     const root = useRef(null);
     const canvas = useRef(null);
     const scene = useRef(null);
@@ -36,10 +54,13 @@ function SceneHost({ children, desktop, className, way, onArrived }) {
     const hovered = useRef(new Set()).current;
     const followers = useRef(new Set()).current;
     const coming = useRef({ way, onArrived }).current; // only the first ones count: we come here once
+    const walk = useRef(null);   // opening or closing: what it does on every frame
+    const table = useRef({ top: 0, height: 0 }); // where the names and the rows of figures stand, on the page that has them
+    const tables = useRef(new Map()).current;    // the canvases in the page that can carry them: { since, layers }
 
     // The app is one fixed screen. If the document behind it could scroll, a phone's browser would fold its bars away
     // and change the size of everything under the finger
-    const isHere = !way;
+    const isHere = !way && !back;
     useLayoutEffect(() => {
         if (!isHere) return undefined; // the current look is still on screen, scrolled to wherever it is
         document.documentElement.classList.add('cp-on');
@@ -77,8 +98,19 @@ function SceneHost({ children, desktop, className, way, onArrived }) {
             : { x: 0, y: 0, w: width, h: height, radius: 0 };
         app.style.setProperty('--cp-head', `${Math.round(head)}px`);
         const inset = stage?.dataset.inset ? Number(stage.dataset.inset) : 0;
+        const [clearWidth, clearHeight] = (stage?.dataset.clear || '').split(' ').map(Number);
+        const clear = clearHeight ? { right: clearWidth, bottom: head + clearHeight } : null;
         const side = heads.length ? placeOf(heads[0], app).left : 40;
-        scene.current.setView({ ...view, frame, inset, side, top: card ? at.top + 10 : head - Number(stage?.dataset.rise || 0), ground: at.top + at.height, desktop });
+        scene.current.setView({ ...view, frame, inset, side, clear, top: card ? at.top + 10 : head - Number(stage?.dataset.rise || 0), ground: at.top + at.height, desktop });
+        if (view.labels?.mode === 'rows') {
+            const top = frame.y + scene.current.camera.ground.to;
+            // how far it can slide up until it stays (not at all on a phone on its side)
+            const cover = stage.parentNode.querySelector('.cp-tabletop');
+            const reach = cover && getComputedStyle(cover).position === 'sticky' ? Math.max(0, top - placeOf(stage.parentNode, app).top) : 0;
+            table.current = { top, height: at.top + at.height - top, reach };
+            app.style.setProperty('--cp-table', `${table.current.height}px`);
+            app.style.setProperty('--cp-reach', `${reach}px`);
+        }
 
         // follow the stage if the page changes size around it
         const watch = watched.current;
@@ -119,16 +151,15 @@ function SceneHost({ children, desktop, className, way, onArrived }) {
         root.current.addEventListener('touchstart', () => { /* that's all it takes */ }, { passive: true });
         watched.current = { observer, stage: null };
         fit();
-        let enter = null;
         if (coming.way) {
-            enter = openFrom(coming.way, {
+            walk.current = openFrom(coming.way, {
                 scene: engine, app: root.current, canvas: canvas.current,
                 onTop: () => {
                     coming.way = null;
                     if (root.current.classList.contains('is-phone')) strip.current = layStrip(engine.sky.top);
                 },
                 onDone: () => {
-                    enter = null;
+                    walk.current = null;
                     place();
                     coming.onArrived();
                 }
@@ -136,12 +167,45 @@ function SceneHost({ children, desktop, className, way, onArrived }) {
         }
 
         let frame = 0;
+        // The page carries its own table once it has come in, and the campus above it on layers that the browser presses flat.
+        // A page that leaves gives all of it back. Its table stays what it was if it had been scrolled
+        let scrolled = 0;
+        let scrolledAt = -STILL;
+        const chooseTable = (time) => {
+            let chosen = null;
+            tables.forEach(({ since }, element) => {
+                const { scrollTop } = element.closest('.cp-scroll');
+                const isLeaving = Boolean(element.closest('[data-leaving]'));
+                if (!isLeaving && (time - since > SETTLED || scrollTop > 0)) chosen = element;
+                element.style.visibility = element === chosen || (isLeaving && scrollTop > 0) ? 'visible' : 'hidden';
+            });
+            const { top, height, reach } = table.current;
+            const layers = chosen && reach > 0 ? tables.get(chosen).layers : null;
+            tables.forEach((own) => { ['stand', 'sign', 'glow', 'shine'].forEach(name => { own.layers[name].style.visibility = own.layers === layers ? 'visible' : 'hidden'; }); });
+            const before = engine.table?.canvas || null;
+            if (before !== chosen) engine.wake(); // all of it changes in the same picture
+            // left while scrolled: the old table still fades up there, so the names of the next page come in afresh
+            if (before && !chosen && before.style.visibility === 'visible') Object.assign(engine, { names: 0, figures: 0 });
+            engine.table = chosen && { canvas: chosen, top, height, layers };
+            if (!layers) return;
+            const { scrollTop } = chosen.closest('.cp-scroll');
+            if (scrollTop !== scrolled) {
+                scrolled = scrollTop;
+                scrolledAt = time;
+            }
+            const up = Math.min(reach, Math.max(0, scrollTop));
+            engine.pressTo(up, reach);
+            if (!CAN_FOLLOW) pressByHand(layers, up / reach, reach);
+        };
         const beat = new Beat();
         const loop = (time) => {
             const dt = beat.next(time);
-            if (dt > 0) engine.tick(dt);
+            if (tables.size || engine.table) chooseTable(performance.now());
+            // while the list scrolls nothing is drawn, unless something has just changed: all of the phone is there for the scrolling
+            const isScrolling = engine.table?.layers && performance.now() - scrolledAt < STILL && engine.isQuiet;
+            if (dt > 0 && !isScrolling) engine.tick(dt);
             if (engine.sky) setEdge(engine.sky.top);
-            enter?.step();
+            walk.current?.step(dt);
             followers.forEach(handler => handler(dt, engine));
             frame = requestAnimationFrame(loop);
         };
@@ -151,17 +215,40 @@ function SceneHost({ children, desktop, className, way, onArrived }) {
         if (import.meta.env.DEV || import.meta.env.VITE_DEMO) window.campusScene = engine; // for the browser checks
         return () => {
             cancelAnimationFrame(frame);
-            enter?.cancel();
+            walk.current?.cancel();
+            walk.current = null;
             observer.disconnect();
             still.removeEventListener('change', setStill);
             scene.current = null;
         };
-    }, [place, followers, coming]);
+    }, [place, followers, tables, coming]);
+
+    // Going back to the current look, which stands behind this one by now
+    const arrive = useRef(onArrived);
+    useEffect(() => { arrive.current = onArrived; });
+    useEffect(() => {
+        if (!back) return undefined;
+        strip.current?.(); // the phone's bars are the other look's again
+        strip.current = null;
+        const frame = requestAnimationFrame(() => {
+            walk.current = closeInto(back, { scene: scene.current, canvas: canvas.current, onDone: () => { walk.current = null; arrive.current(); } });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [back]);
 
     const api = useMemo(() => {
         const point = (event) => {
             const box = root.current.getBoundingClientRect();
-            return scene.current ? scene.current.hit(event.clientX - box.left, event.clientY - box.top) : null;
+            return scene.current ? scene.current.hit(event.clientX - box.left, scene.current.upright(event.clientY - box.top)) : null;
+        };
+        // the same on the table in the page, wherever that has been scrolled to
+        const atTable = (event) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            return scene.current ? scene.current.hit(event.clientX - box.left, event.clientY - box.top + table.current.top) : null;
+        };
+        const carryTable = (element, layers) => {
+            tables.set(element, { since: performance.now(), layers });
+            return () => { tables.delete(element); };
         };
         // byPointer: the campus itself is pointed at, not a row that belongs to a building
         const hover = (id, byPointer = false) => {
@@ -189,13 +276,13 @@ function SceneHost({ children, desktop, className, way, onArrived }) {
         // where a building or hill stands in the app right now, and which mark of the open one is under the pointer
         const placeAt = (id) => scene.current?.placeOf(id) || null;
         const partAt = (event) => scene.current?.partAt(event.clientY - root.current.getBoundingClientRect().top) ?? null;
-        return { show, hovered, hover, every, cover, at: point, placeAt, partAt, lightsOut: () => scene.current?.lightsOut(),
+        return { show, hovered, hover, every, cover, at: point, atTable, carryTable, placeAt, partAt, lightsOut: () => scene.current?.lightsOut(),
             hold: () => scene.current?.hold(), pull: (dx, dy) => scene.current?.pull(dx, dy), letGo: (vx, vy) => scene.current?.letGo(vx, vy) };
-    }, [show, hovered, followers]);
+    }, [show, hovered, followers, tables]);
 
     return (
         <SceneContext.Provider value={api}>
-            <div className={`cp-app ${desktop ? 'is-desktop' : 'is-phone'}${way ? ' is-opening' : ''} ${className || ''}`} data-opening={way ? '' : undefined} ref={root}>
+            <div className={`cp-app ${desktop ? 'is-desktop' : 'is-phone'}${way || back ? ' is-opening' : ''}${back ? ' is-closing' : ''} ${className || ''}`} data-opening={way ? '' : undefined} ref={root}>
                 <canvas ref={canvas} className="cp-canvas" aria-hidden="true" />
                 {!desktop && <Bars />}
                 {children}

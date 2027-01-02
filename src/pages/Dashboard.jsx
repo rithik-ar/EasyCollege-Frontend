@@ -4,7 +4,7 @@ import { signInAgain } from '../utils/session';
 import { BarChart3, Calculator, MessageSquare, GraduationCap, BookOpen, Clock, CheckCircle, AlertTriangle, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import TryLook from '../look/TryLook';
-import { shareAnswer } from '../look/handover';
+import { givenBack, shareAnswer, tookBack } from '../look/handover';
 
 const DAY_MAP = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
@@ -29,9 +29,6 @@ function Dashboard() {
     const user = JSON.parse(localStorage.getItem('user'));
     const userName = parseName(user);
 
-    const [classesInfo, setClassesInfo] = useState(null);
-    const [attendance, setAttendance] = useState(null);
-    const [loading, setLoading] = useState(true);
 
     const getGreeting = () => {
         const hour = new Date().getHours();
@@ -109,7 +106,17 @@ function Dashboard() {
         return { type: 'classes', blocks: enrichedBlocks };
     };
 
+    // Back from the new look: what it knew is here from the first frame, and nothing plays its entrance
+    const [given] = useState(givenBack);
+    const [classesInfo, setClassesInfo] = useState(() => (given ? computeTodayClasses(given.timetable, given.attendance) : null));
+    const [attendance, setAttendance] = useState(given?.attendance ?? null);
+    const [loading, setLoading] = useState(!given);
+
     useEffect(() => {
+        if (given) {
+            tookBack();
+            return;
+        }
         const fetchDashboardData = async () => {
             const authToken = localStorage.getItem('auth_token');
             if (!authToken) { setLoading(false); return; }
@@ -143,7 +150,7 @@ function Dashboard() {
             }
         };
         fetchDashboardData();
-    }, [navigate]);
+    }, [navigate, given]);
 
     const container = {
         hidden: { opacity: 0 },
@@ -171,7 +178,7 @@ function Dashboard() {
 
         if (classesInfo.type === 'no_classes' || classesInfo.type === 'done') {
             return (
-                <motion.div className="schedule-card schedule-free" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+                <motion.div className="schedule-card schedule-free" initial={given ? false : { opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
                     <div className="schedule-card-header">
                         <CheckCircle size={16} />
                         <span>{classesInfo.message}</span>
@@ -181,7 +188,7 @@ function Dashboard() {
         }
 
         return (
-            <motion.div className="schedule-card" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+            <motion.div className="schedule-card" initial={given ? false : { opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
                 <div className="schedule-card-header">
                     <Clock size={14} />
                     <span>Today's Schedule</span>
@@ -230,7 +237,7 @@ function Dashboard() {
         <div className="dashboard-container">
             <motion.div
                 className="dashboard-greeting"
-                initial={{ opacity: 0, y: -20 }}
+                initial={given ? false : { opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, ease: 'easeOut' }}
             >
@@ -244,7 +251,7 @@ function Dashboard() {
             <motion.div
                 className="dashboard-options"
                 variants={container}
-                initial="hidden"
+                initial={given ? false : 'hidden'}
                 animate="show"
             >
                 <motion.div variants={item}>

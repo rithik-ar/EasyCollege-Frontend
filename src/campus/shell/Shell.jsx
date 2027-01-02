@@ -19,7 +19,7 @@ import { FeedbackForm, HowBunksCount, TellUs } from '../ui/Details';
 import { TabBar, TopBar, TopControls } from './Controls';
 import { NAV, RESOURCES, pageName, resolvePage } from './pages';
 import Tips from './Tips';
-import { tipsSeen } from './tipsSeen';
+import { hasTipsFor, markTipsSeen, tipsSeen } from './guide';
 import { useKeys } from '../ui/useKeys';
 import { useLeaveCourse } from '../ui/useCourseWalk';
 import { useMedia } from '../ui/useMedia';
@@ -42,7 +42,8 @@ const DESKTOP = { home: DeskHome, timetable: DeskTimetable, attendance: DeskAtte
 const CALM = 'campus_calm';
 const OPENS = { '/about': 'about', '/feedback': 'form' };
 
-function Shell({ desktop, onLogout, onOldLook, promptOpen }) {
+// onOldLook: from the profile · onGoBack: from the button on the home page
+function Shell({ desktop, onLogout, onOldLook, onGoBack, promptOpen }) {
     const student = useStudent();
     const navigate = useNavigate();
     const { pathname, search, state: place } = useLocation();
@@ -56,7 +57,6 @@ function Shell({ desktop, onLogout, onOldLook, promptOpen }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const [leaving, setLeaving] = useState(false);
     const [part, setPart] = useState({});
-    const [showTips, setShowTips] = useState(() => !tipsSeen());
 
     const asked = pageName(pathname);
     // The profile lies over the page it was opened from, which stays where it is. On a desktop it's a menu
@@ -173,15 +173,21 @@ function Shell({ desktop, onLogout, onOldLook, promptOpen }) {
         return () => clearTimeout(timer);
     }, [desktop, hasRoom]);
     const [startsInRoom] = useState(inProfile); // opened on its own address
-    const [hasTips, tipsLeaving] = usePresence(showTips && page.name === 'home' && !inProfile && !overlay.name && !promptOpen && !leaving && view.lights && !waiting, 220);
+    const isFree = !inProfile && !overlay.name && !promptOpen && !leaving && view.lights && !waiting; // nothing lies over the page, and it's all there
+    const [tipsDone, setTipsDone] = useState(null); // the page whose tips were just closed
+    const wantsTips = isFree && tipsDone !== page.name && hasTipsFor(page.name, desktop) && !tipsSeen(page.name, desktop);
+    const [hasTips, tipsLeaving] = usePresence(wantsTips, 220);
+    const [tipsOf, setTipsOf] = useState(page.name); // they leave as the ones they were
+    if (wantsTips && tipsOf !== page.name) setTipsOf(page.name);
     // Installing is offered once the tips are read to the end, or on the next visit if they were skipped
     const canInstall = ['button', 'iphone', 'inside'].includes(useInstallWay());
-    const [askInstall, setAskInstall] = useState(tipsSeen);
+    const [askInstall, setAskInstall] = useState(() => tipsSeen('home', desktop));
     const finishTips = (isWhole) => {
-        setShowTips(false);
-        if (isWhole) setAskInstall(true);
+        markTipsSeen(tipsOf, desktop);
+        setTipsDone(tipsOf);
+        if (isWhole && tipsOf === 'home') setAskInstall(true);
     };
-    const isQuiet = page.name === 'home' && !inProfile && !hasTips && !overlay.name && !promptOpen && !leaving && view.lights && !waiting;
+    const isQuiet = page.name === 'home' && isFree && !hasTips;
     useEffect(() => {
         if (!askInstall || !isQuiet || desktop) return undefined;
         const timer = setTimeout(() => {
@@ -243,7 +249,7 @@ function Shell({ desktop, onLogout, onOldLook, promptOpen }) {
                 <PageStack id={stackId}>
                     {/* a page that fades out keeps the figures it had: what was tried on it is cleared by then */}
                     <StudentContext.Provider value={student}>
-                        <PageView page={page} narrow={narrow} onPart={index => setPart({ course: page.course, index })} />
+                        <PageView page={page} narrow={narrow} onOldLook={onGoBack} onPart={index => setPart({ course: page.course, index })} />
                     </StudentContext.Provider>
                 </PageStack>
             </div>
@@ -257,7 +263,7 @@ function Shell({ desktop, onLogout, onOldLook, promptOpen }) {
             )}
             {sheet && <Sheet key={overlay.name} title={sheet.title} heading={sheet.heading} desktop={desktop} isOpen={overlay.open} onClose={overlays.close} onClosed={closed}>{sheet.body}</Sheet>}
             <div className={`cp-toast${note.on ? ' is-on' : ''}${note.top ? ' is-top' : ''}${note.brief ? ' is-brief' : ''}`} role="status">{note.text}</div>
-            {hasTips && <Tips isLeaving={tipsLeaving} onDone={finishTips} />}
+            {hasTips && <Tips key={tipsOf} page={tipsOf} desktop={desktop} isLeaving={tipsLeaving} onDone={finishTips} />}
         </OverlayContext.Provider>
     );
 }

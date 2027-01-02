@@ -100,6 +100,22 @@ test('going back asks why; switching again does not', async () => {
     assert.deepEqual(app.sent, ['back', 'switch']);
 });
 
+test('why they went back is asked only the first time', async () => {
+    const app = await open({ stored: { look: 'new' } });
+    await app.applySettings(student('new'));
+    app.setLook('old');
+    assert.equal(app.useLookPrompt(), 'back');
+    app.answerPrompt();
+    app.setLook('new');
+    app.setLook('old');
+    assert.equal(app.useLookPrompt(), null);
+    // and not on the next visit either
+    const later = await open({ stored: Object.fromEntries(app.items) });
+    later.setLook('new');
+    later.setLook('old');
+    assert.equal(later.useLookPrompt(), null);
+});
+
 test('a choice made offline is kept and sent next time', async () => {
     const app = await open({ online: false });
     await app.applySettings(student('old'));

@@ -1,12 +1,13 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarDays, ChartColumn, ChevronRight, FileText, GraduationCap } from 'lucide-react';
+import { BookOpen, CalendarDays, ChartColumn, ChevronRight, FileText, GraduationCap, Undo2 } from 'lucide-react';
 import Stage from '../ui/Stage';
 import { useStudent } from '../data/StudentContext';
 import { useOverlay } from '../ui/OverlayContext';
 import { homeAnswers } from '../model/home';
 import { upcoming } from '../model/timetable';
 import TodayList from '../ui/TodayList';
+import { isOffered, useCanSwitch } from '../../look/look';
 
 const TILES = [
     { key: 'timetable', to: '/timetable', name: 'Timetable', icon: <CalendarDays /> },
@@ -48,7 +49,10 @@ function useFit(page, content) {
     return FITS[at];
 }
 
-function HomePage({ narrow }) {
+const BUTTON = '134 42'; // the corner of the sky the way back needs to itself: from the left, and down from the heading, in px
+
+function HomePage({ narrow, onOldLook }) {
+    const canGoBack = useCanSwitch(); // for as long as the new look is being offered
     const student = useStudent();
     const navigate = useNavigate();
     const { open } = useOverlay();
@@ -58,7 +62,8 @@ function HomePage({ narrow }) {
     const { most, look = '' } = useFit(page, `${resources.timetable.status} ${upcoming(week, today).length} ${narrow}`);
     return (
         <div className={`cp-home ${look}`} ref={page}>
-            <Stage />
+            <Stage clear={isOffered() ? BUTTON : undefined} />
+            {canGoBack && <button type="button" className="cp-oldlook" data-tip="look" onClick={onOldLook}><Undo2 />Old look</button>}
             <div className="cp-home-body">
                 <TodayList student={student} most={most} narrow={narrow} onPick={(item, rest = [item]) => navigate(`/timetable?class=${item.id}`, { state: { show: rest.map(one => one.id) } })} />
                 <h2>What would you like to do?</h2>

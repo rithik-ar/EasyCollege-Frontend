@@ -25,7 +25,7 @@
 .is-phone .cp-scroll { position: absolute; left: 0; right: 0; top: calc(var(--cp-head) + 4px); bottom: var(--cp-tabs); display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(#0000, #000 14px, #000 calc(100% - 18px), #0000); mask-image: linear-gradient(#0000, #000 14px, #000 calc(100% - 18px), #0000); }
 .is-phone .cp-scroll::-webkit-scrollbar { display: none; }
 .is-phone .cp-scroll > .cp-stage { flex: 1 0 auto; min-height: 29cqh; max-height: 46cqh; }
-.is-phone .cp-scroll > .cp-stage.is-figures { min-height: 44cqh; max-height: 50cqh; }
+.is-phone .cp-scroll > .cp-stage.is-figures { min-height: 44cqh; min-height: round(44cqh, 1px); max-height: 50cqh; }
 /* while a list loads the campus already has the height a full list leaves it, so it doesn't jump when the list lands */
 .is-phone .cp-scroll:has(> .cp-body > .cp-waiting) > .cp-stage { flex: none; }
 .is-phone .cp-scroll > .cp-stage.is-hills { flex: none; height: 35cqh; }
@@ -58,6 +58,11 @@
 .cp-error { padding: 2px 0 12px; font-size: 15px; line-height: 1.35; color: var(--cp-risk); }
 
 /* home */
+/* the way back to the current look, while both are there: in the sky under the greeting */
+.cp-oldlook { position: absolute; z-index: 4; left: var(--cp-side); top: calc(var(--cp-head) + 6px); display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px; background: rgba(6, 14, 30, .62); box-shadow: inset 0 0 0 1px rgba(147, 178, 230, .38); font-size: 15px; font-weight: 500; animation: cp-appear .35s ease-out backwards; transition: transform .16s ease-out; }
+.cp-oldlook::after { content: ''; position: absolute; inset: -5px -6px; }
+.cp-oldlook:active { transform: scale(.95); }
+.cp-oldlook svg { width: 18px; height: 18px; stroke-width: 2; }
 /* one screen. What doesn't fit is left out or made smaller, see FITS in HomePage.jsx */
 .is-phone .cp-home { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; scrollbar-width: none; }
 .is-phone .cp-home > .cp-stage { flex: 1 0 auto; min-height: calc(var(--cp-head) + max(100px, 23.5cqh)); }
@@ -131,6 +136,31 @@
 .cp-actions .cp-button { flex: 1; }
 
 /* attendance */
+/* the names and the four rows (TableTop.jsx): they lie exactly where the campus draws them, until the list scrolls */
+.is-phone .cp-tabletop { position: sticky; top: 0; z-index: 3; flex: none; height: var(--cp-table, 0px); margin-top: calc(-1 * var(--cp-table, 0px)); overflow: clip; }
+.is-phone .cp-tabletop canvas { position: absolute; left: 0; width: 100%; visibility: hidden; } /* until the page has come in, see SceneHost.jsx */
+.is-phone .cp-tabletop + .cp-body .cp-sticky { position: relative; } /* makes room for the cards */
+.is-phone .cp-scroll:has(> .cp-tabletop) { overscroll-behavior-y: none; /* a bounce would tear the table off the buildings */ -webkit-mask-image: none; mask-image: none; }
+/* the list still fades out at the bottom. A mask would be worked out again on every frame it scrolls */
+.is-phone .cp-pressed ~ .cp-scroll::after { content: ''; position: sticky; bottom: 0; z-index: 2; flex: none; height: 18px; margin-top: -18px; background: linear-gradient(#0000, #000); pointer-events: none; }
+/* the campus above the table, pressed flat as that comes up (TableTop.jsx). --cp-reach: how far it comes */
+.cp-page > .cp-pressed { position: absolute; inset: 0; pointer-events: none; }
+.cp-pressed canvas, .cp-tabletop .cp-shine { position: absolute; left: 0; width: 100%; visibility: hidden; pointer-events: none; will-change: transform, opacity; }
+.cp-stand { transform-origin: 50% 12px; } /* OVER in Scene.js */
+.cp-glow, .cp-tabletop .cp-shine { opacity: 0; }
+@supports (animation-timeline: scroll()) and (timeline-scope: --list) {
+    .cp-page:has(> .cp-pressed) { timeline-scope: --cp-list; }
+    .cp-pressed ~ .cp-scroll { scroll-timeline: --cp-list y; }
+    .cp-pressed canvas, .cp-tabletop .cp-shine { animation: cp-flat 1s linear both; animation-timeline: --cp-list; animation-range: 0px var(--cp-reach, 100px); }
+    .cp-pressed .cp-sign { animation-name: cp-up, cp-off; }
+    .cp-pressed .cp-glow { animation-name: cp-rise, cp-light; }
+    .cp-tabletop .cp-shine { animation-name: cp-light; }
+}
+@keyframes cp-flat { to { transform: scaleY(0); } }
+@keyframes cp-up { to { transform: translateY(calc(-1 * var(--cp-reach, 100px) - var(--by, 0px))); } }
+@keyframes cp-off { 33%, 100% { opacity: 0; } }
+@keyframes cp-rise { to { transform: translateY(calc(-1 * var(--cp-reach, 100px))); } }
+@keyframes cp-light { 0%, 12% { opacity: 0; } 25% { opacity: .08; } 40% { opacity: .31; } 55% { opacity: .6; } 70% { opacity: .855; } 88%, 100% { opacity: 1; } }
 .is-phone .cp-courses li { padding: 12px 0 14px; border-top: 1px solid var(--cp-line); }
 .cp-course { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .cp-name { display: flex; align-items: center; gap: 5px; flex: 0 1 auto; min-height: 26px; font-size: 17px; line-height: 1.25; font-weight: 600; }
@@ -140,6 +170,10 @@
 .cp-answer.is-second > b { color: var(--cp-text); }
 .cp-answer { display: flex; align-items: baseline; gap: 7px; font-size: 16px; line-height: 24px; color: #dfe7f3; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cp-answer .cp-becomes { font-size: 18px; }
+.cp-says > span { display: inline-block; }
+.cp-app .cp-says :is(.cp-figure, .cp-figure b) { transition: none; } /* the words around it already ease into their colour */
+.cp-says > .is-new { animation: cp-turns .26s var(--cp-fluid); } /* as a number does in LiveFigure.jsx */
+@keyframes cp-turns { from { opacity: 0; transform: translateY(.34em); } }
 .cp-answer small { font-size: 14px; color: var(--cp-soft); }
 .cp-answer .cp-held { margin-left: auto; }
 .cp-answer.is-second { font-size: 15px; line-height: 21px; color: var(--cp-soft); }
@@ -234,7 +268,7 @@
 @container (max-height: 679px) {
     .is-phone .cp-scroll > .cp-stage { min-height: 27cqh; }
     .is-phone .cp-stage.is-behind { height: 27cqh; }
-    .is-phone .cp-scroll > .cp-stage.is-figures { min-height: 43cqh; }
+    .is-phone .cp-scroll > .cp-stage.is-figures { min-height: 43cqh; min-height: round(43cqh, 1px); }
     .is-phone .cp-scroll > .cp-stage.is-hills { height: 31cqh; }
     .is-phone .cp-days button { height: 40px; }
     .cp-days .is-today::after { bottom: 3px; }
@@ -270,12 +304,14 @@
 /* here an open course's marks scroll: a row that is cut off shows it */
 @container (max-height: 600px) {
     .is-phone .cp-one-body { --row: 47px; }
+    .cp-oldlook { top: calc(var(--cp-head) + 2px); height: 31px; font-size: 14px; }
 }
 /* a phone on its side: every page scrolls, and the campus keeps a height it can be read at */
 @container (max-height: 479px) and (min-width: 600px) {
     .is-phone .cp-home > .cp-stage { min-height: calc(var(--cp-head) + 176px); }
     .is-phone .cp-scroll > .cp-stage { min-height: 150px; max-height: none; }
     .is-phone .cp-scroll > .cp-stage.is-figures { min-height: 232px; max-height: none; }
+    .is-phone .cp-tabletop { position: relative; }
     .is-phone .cp-scroll > .cp-stage.is-hills { height: 150px; }
     .is-phone :is(.cp-one, .cp-profile, .cp-weekpage) { overflow-y: auto; scrollbar-width: none; }
     .is-phone .cp-login .cp-stage { position: absolute; inset: 0 0 40px; }

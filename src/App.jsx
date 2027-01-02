@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { BrowserRouter as Router, Navigate, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 
 // Layout and Authentication
 import Navbar from './components/Navbar';
@@ -9,7 +9,7 @@ import GoogleAnalyticsTracker from './components/GoogleAnalyticsTracker';
 import LookPrompts from './look/LookPrompts';
 import LookBoundary from './look/LookBoundary';
 import { applySettings, setLook, useCanSwitch, useLook } from './look/look';
-import { loadCampus, useCampus, wayIn } from './look/enter';
+import { currentWay, loadCampus, useCampus } from './look/enter';
 import { loadSettings } from './utils/settings';
 
 
@@ -32,6 +32,7 @@ function SiteNavbar() {
     return pathname.startsWith('/admin') ? null : <Navbar />;
 }
 
+const HOME = '/dashboard';
 const VEIL = 250; // how long the screen takes to go dark between looks, as in LookPrompts.css
 const IDLE = 1500; // once the page has settled, before the new look is fetched in case it's pressed
 
@@ -42,12 +43,13 @@ function Campus(props) {
     return CampusApp ? <CampusApp {...props} /> : null;
 }
 
-function CurrentLook() {
+// location: the page it shows, which isn't the address anymore once the student is on the way into the new look
+function CurrentLook({ location }) {
     return (
         <>
             <SiteNavbar />
             <main className="container">
-                <Routes>
+                <Routes location={location}>
                     {/* Public Route */}
                     <Route path="/" element={<Login />} />
 
@@ -76,18 +78,27 @@ function CurrentLook() {
 
 // Picks the look, and asks the account which one it is whenever someone is signed in
 function Site() {
-    const { pathname } = useLocation();
+    const location = useLocation();
+    const { pathname } = location;
+    const navigate = useNavigate();
     const look = useLook();
     const token = localStorage.getItem('auth_token');
     const hasLooks = !pathname.startsWith('/admin') && pathname !== '/aiml-dashboard';
 
     const [shown, setShown] = useState(look);
     const isChanging = shown !== look;
-    // Into the new look, what was pressed opens into it over the current page, which stays until then
-    const way = isChanging && look === 'new' ? wayIn() : null;
+    // What was pressed opens into the new look over the current page, which stays until then. The button on the new home
+    // page closes it again the same way, over the current page that is there from the start
+    const way = isChanging && currentWay()?.to === look ? currentWay() : null;
+    // The new look always opens on its home page, from whichever page it was pressed. That one stays behind it until then
+    const isComing = isChanging && look === 'new';
+    const isElsewhere = isComing && pathname !== HOME;
+    useLayoutEffect(() => { if (isElsewhere) navigate(HOME, { replace: true }); }, [isElsewhere, navigate]);
+    const page = useRef(location);
+    if (!isComing) page.current = location;
     const arrive = useCallback(() => {
-        const last = wayIn();
-        flushSync(() => setShown('new'));
+        const last = currentWay();
+        flushSync(() => setShown(last?.to || 'new'));
         last?.end();
     }, []);
     // Otherwise the screen goes dark, the looks change places, and the light comes back
@@ -111,11 +122,11 @@ function Site() {
         loadSettings().then(({ ok, data }) => { if (ok) applySettings(data); }).catch(() => { /* keep this browser's look */ });
     }, [token, hasLooks]);
 
-    if (!hasLooks) return <CurrentLook />;
+    if (!hasLooks) return <CurrentLook location={location} />;
     return (
         <>
-            {shown === 'old' && <CurrentLook />}
-            {(shown === 'new' || way) && (
+            {(shown === 'old' || way?.to === 'old') && <CurrentLook location={page.current} />}
+            {(shown === 'new' || way) && !isElsewhere && (
                 <LookBoundary onOldLook={() => setLook('old')} onBroken={() => setTimeout(arrive)}><Campus way={way} onArrived={arrive} /></LookBoundary>
             )}
             <div className={isChanging && !way ? 'lk-veil is-on' : 'lk-veil'} />

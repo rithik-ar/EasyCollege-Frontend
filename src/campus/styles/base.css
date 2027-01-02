@@ -108,6 +108,8 @@ html.cp-on body { padding: 0; }
 .is-opening .cp-canvas { transition: none; }
 .is-entering .cp-page { animation-delay: 0s; }
 .is-entering > :is(.cp-head, .cp-chrome, .cp-bar, .cp-brow, .cp-foot) { animation: cp-appear .36s ease .1s backwards; } /* the frame gets up there last */
+/* and going back to it: the words leave at once, the campus closes into the strip it came from */
+.cp-app.is-closing > :not(.cp-canvas) { opacity: 0 !important; transition: opacity .14s ease !important; }
 [data-opening] :is(*, *::before, *::after) { animation-play-state: paused !important; }
 .cp-page.is-leaving { animation: cp-leave .13s ease-out forwards; }
 .cp-page.is-leaving > * { pointer-events: none; }
@@ -559,6 +561,7 @@ html.cp-on body { padding: 0; }
 .cp-light { position: absolute; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .62); transition: left .4s var(--cp-fluid), top .4s var(--cp-fluid), width .4s var(--cp-fluid), height .4s var(--cp-fluid), border-radius .4s ease; }
 .cp-tip { position: absolute; padding: 15px 16px 13px; border-radius: 16px; background: #dbe8ff; color: #0a1428; animation: cp-arrive .4s var(--cp-fluid) .9s backwards; transition: left .4s var(--cp-fluid), top .4s var(--cp-fluid); }
 .cp-tip::before { content: ''; position: absolute; left: var(--arrow); top: -6px; width: 14px; height: 14px; border-radius: 3px 0 0; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.cp-tip.is-above::before { top: auto; bottom: -6px; border-radius: 0 0 3px; }
 .cp-tip p { font-size: 16.5px; line-height: 1.35; font-weight: 500; }
 .cp-tip div { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
 .cp-tip span { flex: 1; font-size: 14px; color: #40516f; }

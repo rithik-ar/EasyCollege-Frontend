@@ -7,6 +7,7 @@ import Login from './shell/Login';
 import StudentProvider from './data/StudentProvider';
 import { forgetStudent } from './data/memory';
 import { useMedia } from './ui/useMedia';
+import { goBack } from '../look/enter';
 import { setLook, useLookPrompt } from '../look/look';
 import { setNewLookManifest } from '../look/install';
 import { clearSession } from '../utils/session';
@@ -17,7 +18,7 @@ import './styles/desktop.css';
 const GOODBYE = 1900; // ms until the sign-in page is all there; its own steps are in base.css (.is-farewell)
 const SETTLES = 1300; // ms after the campus stands: its lights are on and it has been looked at, now the tips may come
 
-// way, onArrived: coming from the current look, see look/enter.js
+// way, onArrived: coming from the current look, or going back to it, see look/enter.js
 function CampusApp({ way, onArrived }) {
     const navigate = useNavigate();
     const { pathname } = useLocation();
@@ -27,6 +28,7 @@ function CampusApp({ way, onArrived }) {
     const [, setSession] = useState(0);
     useEffect(setNewLookManifest, []);
     const [arriving, setArriving] = useState(false);
+    const leaving = way?.to === 'old' ? way : null;
     const [entering, setEntering] = useState(Boolean(way));
     const arrived = useCallback(() => {
         onArrived();
@@ -60,10 +62,10 @@ function CampusApp({ way, onArrived }) {
     }, [navigate]);
 
     return (
-        <SceneHost desktop={desktop} className={arriving ? 'is-arriving' : entering ? 'is-entering' : ''} way={way} onArrived={arrived}>
+        <SceneHost desktop={desktop} className={arriving ? 'is-arriving' : entering ? 'is-entering' : ''} way={leaving ? null : way} back={leaving} onArrived={leaving ? onArrived : arrived}>
             {signedIn ? (
                 <StudentProvider key={token}>
-                    <Shell desktop={desktop} onLogout={logOut} onOldLook={oldLook} promptOpen={Boolean(prompt) || entering} />
+                    <Shell desktop={desktop} onLogout={logOut} onOldLook={oldLook} onGoBack={goBack} promptOpen={Boolean(prompt) || entering || Boolean(leaving)} />
                 </StudentProvider>
             ) : pathname === '/' ? <Login desktop={desktop} onSignedIn={signIn} farewell={farewell} /> : <Navigate to="/" replace />}
         </SceneHost>

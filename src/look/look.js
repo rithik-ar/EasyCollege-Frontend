@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react';
 
 const KEY = 'look';
 const UNSENT = 'look_unsent'; // chosen here, not yet saved to the account
+const ASKED = 'look_asked';   // has been asked here what put them off
 const listeners = new Set();
 let prompt = null;            // 'offer' | 'feedback' | 'back' | null
 let available = false;        // may this account switch at all (students only)
@@ -71,7 +72,9 @@ export function readLookLink() {
 export function setLook(next, { quiet = false } = {}) {
     if (next === look) return;
     keep(next);
-    prompt = next === 'old' && !quiet ? 'back' : null;
+    // why they went back is asked once: the way back is a single tap, and people go to and fro to compare
+    prompt = next === 'old' && !quiet && localStorage.getItem(ASKED) === null ? 'back' : null;
+    if (prompt) localStorage.setItem(ASKED, 'yes');
     if (quiet) {
         changed();
         return;

@@ -7,6 +7,7 @@
 //   frame      { x, y, w, h, radius } the part of the canvas the scene fills, in CSS pixels
 //   top        where the page's words end, and   ground   where its content begins (both in canvas pixels)
 //   inset      space kept free on the left (the desktop sign-in form)
+//   clear      null, or { right, bottom } of something that lies in the sky top left: no roof behind it
 //   side       the page's own margin on a desktop, so the campus lines up with the words
 //   desktop, minutes (since midnight), calm (less motion), dimmed (0..1, content lies over the scene)
 //   lights     are the windows on · busy   data is on its way: a light wanders from window to window
@@ -32,8 +33,13 @@ const PART_COLUMNS = 5;
 const PART_FLOORS = 13;    // floors an open building has for all its marks together
 const PART_NAMES = 104;    // px beside an open building for the names of its marks
 const AWAKE = 3.2;         // seconds of full frame rate after anything changes; the last window is lit by then
+const SETTLES = 0.9;       // of them, until whatever changed has all but arrived
 const RESTING = 1 / 31;    // after that only clouds and reflections drift, far under a pixel a frame
 const STEP_BACK = 300;     // pixels of pulling down that take the camera a full step back
+const OVER = 12;           // px above the place everything is pressed towards, for what stands out of it
+const GLOW = 74;           // px the light of the pressed campus reaches up into the sky, and
+const SHINE = 26;          // down onto the table
+const BEHIND = 90;         // px the walls go on below the table that presses on them: the browser moves it, and can be a frame ahead
 const SOFT = 0.44;         // seconds a semester's figure takes to turn
 
 const two = (value, none = '') => (value === null || value === undefined ? none : value.toFixed(2));
@@ -120,7 +126,9 @@ export class Scene {
         this.awake = AWAKE;
         this.rest = 0;
         this.held = null;         // a finger has the camera
-        this.opening = null;      // coming from the current look, until the campus stands (opening.js)
+        this.opening = null;      // coming from the current look, until the campus stands, or going back to it (opening.js)
+        this.table = null;        // { canvas, top, height, layers }: a canvas in the page that carries the names and rows instead of this one (SceneHost)
+        this.press = { part: 0, reach: 0, rise: new Spring(0, 0.55) }; // that table slides up and presses the campus flat: how far, and how many pixels that is in all
     }
 
     resize(width, height, ratio) {
@@ -137,6 +145,25 @@ export class Scene {
     // Starts as this small picture of the campus and grows into the real one. Once the first view is in
     openFrom(picture) {
         if (this.ready) this.opening = new Opening(this, picture);
+    }
+
+    // And back: closes into this small picture and stays there
+    closeInto(picture) {
+        if (!this.ready) return;
+        this.opening = new Opening(this, picture, true);
+        this.wake();
+    }
+
+    // The page's table has been pushed up this far, out of so many pixels
+    pressTo(scrolled, reach) {
+        this.press.reach = reach;
+        this.press.rise.jump(clamp(scrolled / reach, 0, 1));
+        this.press.part = this.press.rise.x;
+    }
+
+    // Nothing has happened for a moment: only clouds and lights, which can wait while a list scrolls
+    get isQuiet() {
+        return !this.held && !this.view?.busy && this.clock > this.awake - AWAKE + SETTLES;
     }
 
     setHover(id) {
@@ -280,6 +307,7 @@ export class Scene {
         this.over.response = view.dimmed ? 0.5 : 0.34;
 
         if (shot === 'street' && cast.length) this.plan = this.planStreets(cast.length, W - inset, ground - top - sizes.gapAbove - (roomy ? 26 : 6), sizes);
+        if (shot === 'street' && view.clear) this.plan.floors = this.floorsUnder(view.clear, cast, ground - sizes.space);
         const { columns, floors } = shot === 'close' ? { columns: PART_COLUMNS, floors: 8 } : this.plan;
         this.floors = floors;
         standing.forEach(b => this.shape(b, columns, floors));
@@ -317,6 +345,8 @@ export class Scene {
             camera.look.to = 1;
         } else {
             camera.ground.to = ground - sizes.space;
+            // with rows, on a whole pixel that stays one at 2.5 canvas pixels each: from there on the page may carry it (openTable)
+            if (view.labels?.mode === 'rows') camera.ground.to = Math.floor(camera.ground.to / 2) * 2;
             camera.look.to = view.look ?? 0.3;
             camera.anchor.to = inset + (W - inset) / 2;
             if (cast.length) {
@@ -405,6 +435,19 @@ export class Scene {
         const zoom = wide / widthOf(columns);
         const floors = clamp(Math.floor((each / zoom - BASE - 20) / FLOOR), 3, desktop && !this.view.open ? 9 : 15);
         return { streets, columns, floors };
+    }
+
+    // Fewer floors for everyone, if one of the first buildings would stand behind what lies in the sky there. Their width stays
+    floorsUnder({ right, bottom }, cast, ground) {
+        const { streets, columns, floors } = this.plan;
+        if (streets > 1) return floors;
+        const pitch = (this.view.frame.w - 2 * this.margin) / cast.length;
+        const zoom = (pitch - (pitch < 30 ? 3.5 : 5)) / widthOf(columns);
+        const first = cast.filter((_, i) => this.margin + i * pitch < right);
+        const fits = (count) => first.every(b => (heightOf(b.data.lift ?? 0.55, count) + 12) * zoom <= ground - bottom);
+        let count = floors;
+        while (count > 3 && !fits(count)) count--;
+        return count;
     }
 
     lineUp(row, gap, from) {
@@ -550,6 +593,15 @@ export class Scene {
             spring.step(dt, still);
         });
         this.shadow += ((view.labels ? 1 : 0) - this.shadow) * ease(11);
+        const { press } = this;
+        if (!this.table?.layers && press.part) {
+            // let go: it stands up again
+            press.rise.to = 0;
+            press.rise.step(dt, still);
+            if (press.rise.x < 0.002) press.rise.jump(0);
+            press.part = press.rise.x;
+            this.wake(0.1);
+        }
 
         const target = skyAt(view.minutes);
         if (!this.sky) this.sky = target;
@@ -578,7 +630,7 @@ export class Scene {
         });
         this.moveLabels(dt, ease);
 
-        const line = view.line && view.lights && !view.busy && (!this.opening || this.opening.isNearly);
+        const line = view.line && view.lights && !view.busy && (!opening || (opening.isNearly && !opening.isBack));
         if (view.line) this.line.height += (heightOf(view.line.at, this.floors) - this.line.height) * ease(8);
         this.line.streets.forEach((own, street) => {
             const over = line ? this.openSky(street) : own.over;
@@ -653,7 +705,7 @@ export class Scene {
     }
 
     moveLabels(dt, ease) {
-        const { labels } = this.view;
+        const labels = this.opening?.isBack ? null : this.view.labels;
         // names wait until the buildings they belong to have all but stopped
         const { ground, zoom, x } = this.camera;
         const arrived = this.names > 0 || ((!this.opening || this.opening.isNearly) && Math.abs(ground.x - ground.to) < 12 && Math.abs(zoom.x - zoom.to) < 0.06
@@ -699,65 +751,109 @@ export class Scene {
         const H = box.h;
         const top = (view.top - view.frame.y) * part;
         const zoom = Math.exp(camera.zoom.x);
-        const ground = camera.ground.x;
+        const flat = camera.ground.x; // where the ground is, and where the table has pushed it
+        const layers = this.table?.layers; // while the page scrolls the browser presses these, and nothing is drawn
+        const press = layers ? 0 : this.press.part;
+        const tall = 1 - press;
+        const ground = flat - press * this.press.reach;
         const cx = camera.x.x;
         const anchor = camera.anchor.x;
         const toScreen = (x) => (x - cx) * zoom + anchor;
         const calm = this.calm;
-        const base = { W, H, ground, top, camera: cx, time: this.time, still: this.still, calm, desktop: view.desktop, short: view.frame.h < 680 };
-
-        g.globalAlpha = 1;
-        drawSky(g, sky, base, this.sun, this.moon);
-        const next = { label: '', value: null, ...this.next.data, run: this.next.run, shown: this.next.shown, show: clamp(this.next.show.x, 0, 1) };
-        this.peaks = drawHills(g, sky, { W, H, ground, height: camera.hills.x, camera: cx, drift: cx - (this.centre || 0) + this.slip.x, desktop: view.desktop, lookUp: clamp(camera.look.x, 0, 1.05), run: this.run }, this.range.now(), next, this.written, this.picked);
+        const base = { W, H, ground: flat, top, camera: cx, time: this.time, still: this.still, calm, desktop: view.desktop, short: view.frame.h < 680 };
 
         const all = [...this.buildings.values()].sort((a, b) => a.y - b.y || a.order - b.order);
         const visible = all.filter(b => b.alpha > 0.02 && toScreen(b.x) < W + 30 && toScreen(b.x + b.w) > -40);
-        const place = (b, mirrored) => {
+        const isFar = (b) => b.street > 0 && b.y < -30;
+        const place = (b, mirrored, g) => {
             g.save();
             g.translate(b.x - cx, mirrored ? 0 : b.y);
             drawHouse(g, b, sky, { zoom, time: this.time, mirrored, open: b.id === view.focus ? this.close : view.part === undefined ? 0 : b.open, part: view.part, others: view.open ? 0.8 : 0.5 });
             g.restore();
         };
-        const stand = (b) => {
-            g.save();
-            g.translate(anchor, ground);
-            g.scale(zoom, zoom);
-            place(b, false);
-            g.restore();
+        const pavement = (at) => {
+            this.drawPavement(g, W, H, at, calm, () => {
+                g.translate(anchor, at);
+                g.scale(zoom, -zoom * 0.62 * Math.max(0.02, tall));
+                visible.filter(b => !isFar(b) && b.y > -30).forEach(b => place(b, true, g));
+            });
+            g.fillStyle = '#24334f';
+            g.fillRect(0, at, W, 1);
         };
-        const isFar = (b) => b.street > 0 && b.y < -30;
+
+        g.globalAlpha = 1;
+        // either here or in the page, never in both: where the two come apart, everything would be there twice. The page takes
+        // what's drawn so far along, so its part comes first and the campus is drawn over what is left of it here
+        const labels = this.table ? (pavement(flat), this.openTable(box)) : g;
+
+        drawSky(g, sky, base, this.sun, this.moon);
+        opening?.drawStrip(g, W, H, false);
+        const { reach } = this.press;
+        const c = layers ? this.openLayer(layers.stand, flat - reach - OVER, reach + OVER + BEHIND, box) : g; // where the campus is drawn
+        c.save();
+        if (press) {
+            c.translate(0, ground - flat * tall);
+            c.scale(1, Math.max(0.001, tall));
+        }
+        const next = { label: '', value: null, ...this.next.data, run: this.next.run, shown: this.next.shown, show: clamp(this.next.show.x, 0, 1) };
+        if (!opening?.isBack || opening.part > 0.12) this.peaks = drawHills(c, sky, { W, H, ground: flat, height: camera.hills.x, camera: cx, drift: cx - (this.centre || 0) + this.slip.x, desktop: view.desktop, lookUp: clamp(camera.look.x, 0, 1.05), run: this.run }, this.range.now(), next, this.written, this.picked);
+
+        const stand = (b) => {
+            c.save();
+            c.translate(anchor, flat);
+            c.scale(zoom, zoom);
+            place(b, false, c);
+            c.restore();
+        };
 
         // the street behind, on its own terrace
         const signs = [];
         const terrace = camera.terrace.x;
         if (terrace > 1) {
-            const y = ground - terrace * zoom;
-            this.drawLine(g, W, ground, terrace, zoom, toScreen, signs, 1);
+            const y = flat - terrace * zoom;
+            this.drawLine(c, W, flat, terrace, zoom, toScreen, signs, 1);
             visible.filter(isFar).forEach(stand);
-            g.globalAlpha = clamp(terrace / 60, 0, 1);
-            const earth = g.createLinearGradient(0, y, 0, ground);
+            c.globalAlpha = clamp(terrace / 60, 0, 1);
+            const earth = c.createLinearGradient(0, y, 0, flat);
             earth.addColorStop(0, '#070d1a');
             earth.addColorStop(1, '#0c1730');
-            g.fillStyle = earth;
-            g.fillRect(0, y, W, ground - y);
-            g.fillStyle = '#24334f';
-            g.fillRect(0, y, W, 1);
-            g.globalAlpha = 1;
+            c.fillStyle = earth;
+            c.fillRect(0, y, W, flat - y);
+            c.fillStyle = '#24334f';
+            c.fillRect(0, y, W, 1);
+            c.globalAlpha = 1;
         }
 
-        this.drawPavement(g, W, H, ground, calm, () => {
-            g.translate(anchor, ground);
-            g.scale(zoom, -zoom * 0.62);
-            visible.filter(b => !isFar(b) && b.y > -30).forEach(b => place(b, true));
-        });
-        this.drawLine(g, W, ground, 0, zoom, toScreen, signs, 0);
+        if (!press && !this.table) pavement(flat); // the line at 75% and the buildings stand in front of it
+        opening?.drawStrip(g, W, H, false);
+        this.drawLine(c, W, flat, 0, zoom, toScreen, signs, 0);
         visible.filter(b => !isFar(b)).forEach(stand);
-        this.drawSigns(g, signs, ground, zoom, toScreen, visible);
-        g.fillStyle = '#24334f';
-        g.fillRect(0, ground, W, 1);
+        opening?.drawStrip(g, W, H, true);
+        if (layers) {
+            // behind the table: the hills and the walls go on, whatever it uncovers before the next picture
+            c.fillStyle = rgba(sky.hillLow);
+            c.fillRect(0, flat, W, BEHIND);
+            c.fillStyle = rgba(sky.wallLow);
+            visible.filter(b => !isFar(b)).forEach(b => c.fillRect(toScreen(b.x), flat, b.w * zoom, BEHIND));
+        }
+        c.restore();
+        if (press) {
+            pavement(ground);
+            this.drawGlow(g, visible, ground, toScreen, press, true);
+        }
+        if (layers) {
+            this.drawSigns(this.openLayer(layers.sign, flat - reach - OVER, reach + OVER, box), signs, flat, zoom, toScreen, visible);
+            layers.sign.style.setProperty('--by', `${signs.length ? signs[0][1] - flat : 0}px`); // it stays on its line: the higher, the less it moves
+            const look = `${visible.map(b => [...b.tone, b.alpha * 50, toScreen(b.x)].map(Math.round)).join()} ${view.lights} ${Math.round(sky.horizon[0])} ${flat} ${W}`;
+            if (layers.look !== look) {
+                layers.look = look;
+                this.drawGlow(this.openLayer(layers.glow, flat - GLOW, GLOW, box), visible, flat, toScreen, 1, true);
+                this.drawGlow(this.openLayer(layers.shine, flat, SHINE, box, flat), visible, flat, toScreen, 1, false);
+            }
+        } else this.drawSigns(g, signs.map(([x, y, ...rest]) => [x, ground - (flat - y) * tall, ...rest]), ground, zoom * tall, toScreen, visible);
 
-        if (this.names > 0) this.drawLabels(g, W, ground, zoom, toScreen);
+        // the page's own table stays as it is, wherever it has been scrolled to
+        if (this.names > 0) this.drawLabels(labels, W, this.table ? flat : ground, zoom, toScreen);
         // once there are two semesters to connect
         if (this.run > 0 && this.peaks.length > 1) {
             const shown = clamp((camera.look.x - 0.72) * 4, 0, 1) * clamp(this.run * 2.5, 0, 1);
@@ -778,6 +874,90 @@ export class Scene {
         g.restore();
         if (!covers && box.radius > 0.5) cutCorners(g, box);
         opening?.drawAround(g, size, box);
+    }
+
+    // The canvas in the page lies exactly over this part of the campus: it starts with what is drawn here so far
+    openTable(box) {
+        const { ratio } = this.size;
+        const { canvas, top, height } = this.table;
+        const row = Math.floor(top * ratio);
+        const rows = Math.round(Math.ceil(height / 2) * 2 * ratio); // an even height: half a pixel more and the browser stretches it
+        const { width } = this.canvas;
+        if (canvas.width !== width || canvas.height !== rows) Object.assign(canvas, { width, height: rows });
+        Object.assign(canvas.style, { height: `${rows / ratio}px`, top: `${row / ratio - top}px` });
+        const g = canvas.getContext('2d', { alpha: false });
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = 1;
+        g.drawImage(this.canvas, 0, row, width, rows, 0, 0, width, rows);
+        g.setTransform(ratio, 0, 0, ratio, box.x * ratio, box.y * ratio - row);
+        return g;
+    }
+
+    // One of the see-through canvases over this one, for this part of it. from: what its own top is, if that isn't the app's
+    openLayer(canvas, top, height, box, from = 0) {
+        const { ratio } = this.size;
+        const row = Math.round(top * ratio);
+        const rows = Math.ceil(height * ratio);
+        const g = canvas.getContext('2d');
+        if (canvas.width !== this.canvas.width || canvas.height !== rows) Object.assign(canvas, { width: this.canvas.width, height: rows });
+        else {
+            g.setTransform(1, 0, 0, 1, 0, 0);
+            g.clearRect(0, 0, canvas.width, rows);
+        }
+        Object.assign(canvas.style, { height: `${rows / ratio}px`, top: `${row / ratio - from}px` });
+        g.setTransform(ratio, 0, 0, ratio, box.x * ratio, box.y * ratio - row);
+        g.globalAlpha = 1;
+        return g;
+    }
+
+    // Only the buildings, as they stand now, for the strip they've been closed into: box is the strip's street on the screen
+    standIn(canvas, box) {
+        const { ratio } = this.size;
+        const { camera, frame } = this;
+        Object.assign(canvas, { width: Math.round(box.width * ratio), height: Math.round(box.height * ratio) });
+        const g = canvas.getContext('2d');
+        g.setTransform(ratio, 0, 0, ratio, (frame.x.x + camera.anchor.x - box.left) * ratio, (frame.y.x + camera.ground.x - box.top) * ratio);
+        const zoom = Math.exp(camera.zoom.x);
+        g.scale(zoom, zoom);
+        this.cast().filter(b => b.alpha > 0.02).forEach(b => {
+            g.save();
+            g.translate(b.x - camera.x.x, b.y);
+            drawHouse(g, b, this.sky, { zoom, time: this.time, mirrored: false, open: 0 });
+            g.restore();
+        });
+    }
+
+    // The light that was in the windows when the campus is pressed flat: it spreads over the edge of the table, up into the
+    // sky (isSky) and a little down onto the table, over every course in its own colour
+    drawGlow(g, visible, ground, toScreen, press, isSky) {
+        const rising = clamp(press * 1.3 - 0.15, 0, 1);
+        const shown = rising * rising * (3 - 2 * rising);
+        if (!shown || !this.view.lights) return;
+        const wide = Math.max(52, this.pitch * 1.7);
+        const high = isSky ? GLOW : SHINE;
+        g.save();
+        g.beginPath();
+        g.rect(0, isSky ? ground - high : ground, this.frame.w.x, high);
+        g.clip();
+        if (isSky) {
+            // the horizon is pressed together as well
+            const dusk = g.createLinearGradient(0, ground - high, 0, ground);
+            [[0, 0], [0.4, 0.05], [0.75, 0.2], [1, 0.36]].forEach(([at, much]) => dusk.addColorStop(at, rgba(this.sky.horizon, much * shown * (0.35 + 0.4 * this.sky.light[1]))));
+            g.fillStyle = dusk;
+            g.fillRect(0, ground - high, this.frame.w.x, high);
+        }
+        visible.forEach(b => {
+            const light = g.createRadialGradient(0, 0, 0, 0, 0, wide);
+            const strength = shown * b.alpha * (isSky ? 0.3 : 0.2);
+            [[0, 1], [0.25, 0.68], [0.5, 0.32], [0.75, 0.09], [1, 0]].forEach(([at, much]) => light.addColorStop(at, rgba(b.tone, strength * much)));
+            g.save();
+            g.translate(toScreen(b.x + b.w / 2), ground);
+            g.scale(1, high / wide);
+            g.fillStyle = light;
+            g.fillRect(-wide, -wide, wide * 2, wide * 2);
+            g.restore();
+        });
+        g.restore();
     }
 
     // Wet ground: a faint reflection that sinks into black before the page's content starts
@@ -828,7 +1008,7 @@ export class Scene {
         const left = roomy ? clamp(toScreen(firstRoof) - 52, 20, 48) : frame.radius ? 16 : this.margin;
         const below = this.buildings.get(over);
         const isFirst = roomy || !below || below.x <= firstRoof + 1;
-        signs.push([isFirst ? left : toScreen(below.x + below.w / 2), y, alpha, isFirst]);
+        signs.push([isFirst ? left : toScreen(below.x + below.w / 2), y, this.table?.layers ? alpha : alpha * clamp(1 - this.press.part * 3, 0, 1), isFirst]); // gone before it's pressed out of shape
         g.globalAlpha = alpha * mix(0.75, 0.95, day);
         g.strokeStyle = rgba([mix(143, 226, day), mix(166, 235, day), mix(207, 248, day)]);
         g.lineWidth = 1;
@@ -1051,6 +1231,13 @@ export class Scene {
         const up = (this.camera.ground.x - (y - this.frame.y.x)) / Math.exp(this.camera.zoom.x);
         const found = this.bandsOf(b).findIndex(band => Math.abs(up - band.y) <= band.h / 2);
         return found < 0 ? null : found;
+    }
+
+    // Where a point on the pressed campus is when it stands up
+    upright(y) {
+        const { part, reach } = this.press;
+        const ground = this.frame.y.x + this.camera.ground.x;
+        return part && part < 1 ? ground - Math.max(0, ground - part * reach - y) / (1 - part) : y;
     }
 
     // Which building is under this point (canvas CSS pixels), or null. Looking up at the hills: which semester

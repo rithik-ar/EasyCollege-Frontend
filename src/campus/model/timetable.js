@@ -36,7 +36,7 @@ export function buildWeek(timetable, courses, listed = true) {
             const short = course ? course.short : shortName(name);
             classes.push({
                 id: `${day}-${p}`, day: dayIndex, period: p, hours, code,
-                course, counts: Boolean(course) || !listed, name, short, initials: course ? course.initials : abbreviate(short),
+                course, counts: Boolean(course) || !listed, name, short, initials: course ? course.initials : abbreviate(short, name),
                 start: minutes(slots[p].start), end: minutes(slots[p + hours - 1].end)
             });
             p += hours - 1;

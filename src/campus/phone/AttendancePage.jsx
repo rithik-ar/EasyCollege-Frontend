@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import Stage from '../ui/Stage';
+import TableTop, { PressedCampus } from './TableTop';
 import Counter from '../ui/Counter';
 import AttendanceLine from '../ui/AttendanceLine';
 import FitText from '../ui/FitText';
@@ -45,6 +46,7 @@ function AttendancePage() {
     const { courses, week, attendance, resources, changeCount, resetAttendance, load } = student;
     const [open, setOpen] = useState(() => new Set());
     const list = useRef(null);
+    const layers = useRef({});
     const fold = useFolds(list);
     const resource = resources.attendance;
     const rows = courses.filter(course => attendance[course.code]);
@@ -55,12 +57,13 @@ function AttendancePage() {
         if (!next.delete(code)) next.add(code);
         return next;
     });
-    // A pressed building brings its row up to just under the header
+    // A pressed building brings its row up to just under the table
     const show = useCallback((code) => {
         hover(code);
         const row = list.current?.querySelector(`[data-course="${code}"]`);
         const page = row?.closest('.cp-scroll');
-        if (page) page.scrollTo({ top: row.offsetTop + list.current.parentNode.offsetTop - 46, behavior: prefersStill() ? 'auto' : 'smooth' });
+        const table = page?.querySelector('.cp-tabletop');
+        if (page) page.scrollTo({ top: row.offsetTop + list.current.parentNode.offsetTop - 6 - (getComputedStyle(table).position === 'sticky' ? table.offsetHeight : 0), behavior: prefersStill() ? 'auto' : 'smooth' });
     }, [hover]);
     useEffect(() => () => hover(null), [hover]);
 
@@ -77,28 +80,32 @@ function AttendancePage() {
         );
     }
     return (
-        <div className="cp-scroll">
-            <Stage className={rows.length || resource.status === 'loading' ? 'is-figures' : ''} onPick={show} />
-            <div className={resource.refreshing ? 'cp-body is-busy' : 'cp-body'}>
-                {rows.length > 0 && (
-                    <div className="cp-sticky cp-line">
-                        <p>Press + to try classes ahead</p>
-                        <button type="button" className="cp-link" disabled={!changed} onClick={() => resetAttendance()}>Clear all</button>
-                    </div>
-                )}
-                <Stale resource={resource} />
-                {resource.status === 'loading' && <Waiting rows={4} />}
-                {resource.status === 'failed' && <Failed resource={resource} name="attendance" onRetry={() => load('attendance')} />}
-                {resource.data && !rows.length && <p className="cp-note">No attendance on eCampus yet. It shows up here once your classes start.</p>}
-                <ol className="cp-courses" ref={list}>
-                    {rows.map(course => (
-                        <CourseRow key={course.code} course={course} entry={attendance[course.code]} isOpen={open.has(course.code)}
-                            onOpen={() => fold(() => toggle(course.code))} onChange={(kind, delta) => changeCount(course.code, kind, delta)}
-                            onReset={() => resetAttendance(course.code, week.classes.filter(item => item.code === course.code).map(item => item.id))} />
-                    ))}
-                </ol>
+        <>
+            <PressedCampus layers={layers} />
+            <div className="cp-scroll">
+                <Stage className={rows.length || resource.status === 'loading' ? 'is-figures' : ''} onPick={show} />
+                <TableTop layers={layers} onPick={show} />
+                <div className={resource.refreshing ? 'cp-body is-busy' : 'cp-body'}>
+                    {rows.length > 0 && (
+                        <div className="cp-sticky cp-line">
+                            <p>Press + to try classes ahead</p>
+                            <button type="button" className="cp-link" disabled={!changed} onClick={() => resetAttendance()}>Clear all</button>
+                        </div>
+                    )}
+                    <Stale resource={resource} />
+                    {resource.status === 'loading' && <Waiting rows={4} />}
+                    {resource.status === 'failed' && <Failed resource={resource} name="attendance" onRetry={() => load('attendance')} />}
+                    {resource.data && !rows.length && <p className="cp-note">No attendance on eCampus yet. It shows up here once your classes start.</p>}
+                    <ol className="cp-courses" ref={list}>
+                        {rows.map(course => (
+                            <CourseRow key={course.code} course={course} entry={attendance[course.code]} isOpen={open.has(course.code)}
+                                onOpen={() => fold(() => toggle(course.code))} onChange={(kind, delta) => changeCount(course.code, kind, delta)}
+                                onReset={() => resetAttendance(course.code, week.classes.filter(item => item.code === course.code).map(item => item.id))} />
+                        ))}
+                    </ol>
+                </div>
             </div>
-        </div>
+        </>
     );
 }
 
